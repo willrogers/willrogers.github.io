@@ -1,0 +1,179 @@
+---
+layout: main
+---
+
+<h1>Spelling challenge</h1>
+<div id="card">
+  <button id="playbutton"><span>🔊</span><span>Play word</span></button>
+  <input id="spellanswer" value="" autocomplete="off" />
+  <button id="checkbutton" disabled>Check</button>
+  <div id="gameresult">?</div>
+  <button id="nextbutton" disabled>Next</button>
+  <div id="childchooser">
+    <div>
+      <input type="radio" id="joseph" name="child" value="joseph" checked />
+      <label for="joseph">Joseph</label>
+    </div>
+    <div>
+      <input type="radio" id="harriet" name="child" value="harriet" />
+      <label for="harriet">Harriet</label>
+    </div>
+  </div>
+</div>
+<script>
+  const josephWords = [
+    "because",
+    "beautiful",
+    "boat",
+    "coat",
+    "could",
+    "definitely",
+    "different",
+    "friend",
+    "favourite",
+    "February",
+    "flight",
+    "graph",
+    "important",
+    "interesting",
+    "knowledge",
+    "library",
+    "minute",
+    "necessary",
+    "particular",
+    "should",
+    "separate",
+    "straight",
+    "surprise",
+    "thought",
+    "through",
+    "wait",
+    "with",
+  ];
+  const harrietWords = [
+    "cat",
+    "dog",
+    "jump",
+    "play",
+    "happy",
+    "friend",
+    "house",
+    "water",
+    "school",
+    "garden",
+    "because",
+    "little",
+    "people",
+    "could",
+    "would",
+    "again",
+    "every",
+    "great",
+    "other",
+    "animal",
+  ];
+
+  /* Some words have homophones that should also be accepted as correct
+     spellings when the word is dictated aloud. */
+  const HOMOPHONES = {
+    wait: ["weight"],
+    would: ["wood"],
+    through: ["threw"],
+  };
+
+  function accepted_spellings(word) {
+    return [word, ...(HOMOPHONES[word.toLowerCase()] || [])];
+  }
+
+  let words = josephWords;
+  let currentWord = words[Math.floor(Math.random() * words.length)];
+
+  const spellanswer = document.getElementById("spellanswer");
+  const gameresult = document.getElementById("gameresult");
+  const nextbutton = document.getElementById("nextbutton");
+  const checkbutton = document.getElementById("checkbutton");
+  const playbutton = document.getElementById("playbutton");
+  const chooser = document.getElementById("childchooser");
+
+  /* Local/on-device voices open and close the audio hardware for every
+     utterance, which causes an audible click. Prefer a remote (network)
+     voice, which streams audio instead and avoids the click. */
+  let preferredVoice = null;
+  function pickVoice() {
+    const voices = window.speechSynthesis.getVoices();
+    preferredVoice =
+      voices.find((v) => !v.localService && v.lang.startsWith("en-GB")) ||
+      voices.find((v) => !v.localService) ||
+      voices.find((v) => v.lang.startsWith("en-GB")) ||
+      null;
+  }
+  if ("speechSynthesis" in window) {
+    pickVoice();
+    window.speechSynthesis.onvoiceschanged = pickVoice;
+  }
+
+  function speak(word) {
+    if (!("speechSynthesis" in window)) return;
+    if (window.speechSynthesis.speaking) window.speechSynthesis.cancel();
+    /* Trailing space avoids the audible click some browsers make at the
+       abrupt end of the audio buffer. */
+    const utterance = new SpeechSynthesisUtterance(`${word} . . .\n\n`);
+    utterance.rate = 1.0;
+    if (preferredVoice) utterance.voice = preferredVoice;
+    window.speechSynthesis.speak(utterance);
+  }
+
+  playbutton.onclick = () => {
+    if (currentWord) speak(currentWord);
+  };
+
+  function gen_q() {
+    currentWord = words[Math.floor(Math.random() * words.length)];
+    spellanswer.value = "";
+    gameresult.innerText = "?";
+    checkbutton.disabled = true;
+    nextbutton.disabled = true;
+    spellanswer.focus();
+    speak(currentWord);
+  }
+
+  /* Check button is only valid once something has been typed. */
+  spellanswer.oninput = () => {
+    checkbutton.disabled = spellanswer.value.trim() == "";
+  };
+
+  /* Check the answer, used by both the Check button and Enter key. */
+  function check_answer() {
+    if (checkbutton.disabled) return;
+    const value = spellanswer.value.trim().toLowerCase();
+    const correct = accepted_spellings(currentWord).some(
+      (spelling) => spelling.toLowerCase() == value,
+    );
+    if (correct) {
+      gameresult.innerText = "✅";
+    } else {
+      gameresult.innerText = "❌";
+    }
+    checkbutton.disabled = true;
+    nextbutton.disabled = false;
+  }
+
+  checkbutton.onclick = () => {
+    check_answer();
+  };
+
+  spellanswer.onkeyup = (event) => {
+    if (event.key === "Enter") check_answer();
+  };
+
+  nextbutton.onclick = () => {
+    gen_q();
+  };
+
+  /* Change difficulty. */
+  chooser.onclick = () => {
+    const child = document.querySelector('input[name="child"]:checked').value;
+    words = child == "joseph" ? josephWords : harrietWords;
+    currentWord = words[Math.floor(Math.random() * words.length)];
+  };
+</script>

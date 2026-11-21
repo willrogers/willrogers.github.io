@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <title>Will Rogers</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=0, user-scalable=no">
+  <!-- Black colour theme on Android. -->
+  <meta name="theme-color" content="#000000">
+  <link rel="icon" type="image/png" sizes="32x32" href="/static/favicon.ico">
+  <link rel="icon" type="image/png" sizes="16x16" href="/static/favicon.ico">
+  <link rel="shortcut icon" href="/static/favicon.ico?">
+  <link type="text/css" rel="stylesheet" href="/css/style.css" />
+  <!-- Twitter card -->
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:site" content="@wrgrs" />
+  <meta name="twitter:title" content="Will Rogers" />
+  
+  <meta name="twitter:description" content="A personal site" />
+  
+  
+  <meta name="twitter:image" content="/favicon-96x96.png" />
+  
+  
+  <link href="https://fonts.googleapis.com/css?family=Mukta+Mahee%7CRaleway%7CPoppins%7CQuicksand:wght@500"
+    rel="stylesheet">
+  
+</head>
+
+<body id=background>
+  <div id="wrapper">
+    <div id="header">
+      <div id="menu">
+        <div id="logo">
+          <div class="rotator" id="logo-img">
+            <img src="/static/logo.png" alt="logo">
+          </div>
+          <a id=name-logo href="/index.html">Will Rogers</a>
+        </div>
+        <div id="menu-icon">
+          <svg viewBox="0 0 24 22" version="1.1" xmlns="http://www.w3.org/2000/svg" fill="currentColor"><path d="M24,18 L24,22 L0,22 L0,18 L24,18 Z M24,9 L24,13 L0,13 L0,9 L24,9 Z M24,0 L24,4 L0,4 L0,0 L24,0 Z"></path></svg>
+        </div>
+
+        <!-- Sidebar menu -->
+        <nav class="hide-menu">
+          <div id="menu-header">
+            <a href="/index.html">WR</a>
+            <img id="sidebar-logo" src="/static/logo.png" alt="pattern">
+          </div>
+          <ul class="nav-items">
+            <li class="header-nav-item"><a href="/index">Blog</a></li>
+            <li class="header-nav-item"><a href="/about">About</a></li>
+            <li class="header-nav-item"><a href="/links">Links</a></li>
+            <li class="header-nav-item"><a href="/xwds">Crosswords</a></li>
+            <li class="header-nav-item">
+              <a class="rotator" href="https://github.com/willrogers">
+                <img class="header-nav-github" src="/static/GitHub-Mark-64px.png" alt="github">
+                </img>
+              </a>
+            </li>
+            <li class="header-nav-item">
+              <a class="rotator" href="https://bsky.app/profile/wllrg.rs">
+                <img class="header-nav-bluesky" src="/static/bluesky.svg" alt="bluesky">
+                </img>
+              </a>
+            </li>
+          </ul>
+        </nav>
+      </div>
+    </div>
+    <div id="main">
+      <div id="content">
+        
+<h1>Spelling challenge</h1>
+<div id="card">
+  <button id="playbutton"><span>🔊</span><span>Play word</span></button>
+  <input id="spellanswer" value="" autocomplete="off" />
+  <button id="checkbutton" disabled>Check</button>
+  <div id="gameresult">?</div>
+  <button id="nextbutton" disabled>Next</button>
+  <div id="childchooser">
+    <div>
+      <input type="radio" id="joseph" name="child" value="joseph" checked />
+      <label for="joseph">Joseph</label>
+    </div>
+    <div>
+      <input type="radio" id="harriet" name="child" value="harriet" />
+      <label for="harriet">Harriet</label>
+    </div>
+  </div>
+</div>
+<script>
+  const josephWords = [
+    "because",
+    "beautiful",
+    "boat",
+    "coat",
+    "could",
+    "definitely",
+    "different",
+    "friend",
+    "favourite",
+    "February",
+    "flight",
+    "graph",
+    "important",
+    "interesting",
+    "knowledge",
+    "library",
+    "minute",
+    "necessary",
+    "particular",
+    "should",
+    "separate",
+    "straight",
+    "surprise",
+    "thought",
+    "through",
+    "wait",
+    "with",
+  ];
+  const harrietWords = [
+    "cat",
+    "dog",
+    "jump",
+    "play",
+    "happy",
+    "friend",
+    "house",
+    "water",
+    "school",
+    "garden",
+    "because",
+    "little",
+    "people",
+    "could",
+    "would",
+    "again",
+    "every",
+    "great",
+    "other",
+    "animal",
+  ];
+
+  /* Some words have homophones that should also be accepted as correct
+     spellings when the word is dictated aloud. */
+  const HOMOPHONES = {
+    wait: ["weight"],
+    would: ["wood"],
+    through: ["threw"],
+  };
+
+  function accepted_spellings(word) {
+    return [word, ...(HOMOPHONES[word.toLowerCase()] || [])];
+  }
+
+  let words = josephWords;
+  let currentWord = words[Math.floor(Math.random() * words.length)];
+
+  const spellanswer = document.getElementById("spellanswer");
+  const gameresult = document.getElementById("gameresult");
+  const nextbutton = document.getElementById("nextbutton");
+  const checkbutton = document.getElementById("checkbutton");
+  const playbutton = document.getElementById("playbutton");
+  const chooser = document.getElementById("childchooser");
+
+  /* Local/on-device voices open and close the audio hardware for every
+     utterance, which causes an audible click. Prefer a remote (network)
+     voice, which streams audio instead and avoids the click. */
+  let preferredVoice = null;
+  function pickVoice() {
+    const voices = window.speechSynthesis.getVoices();
+    preferredVoice =
+      voices.find((v) => !v.localService && v.lang.startsWith("en-GB")) ||
+      voices.find((v) => !v.localService) ||
+      voices.find((v) => v.lang.startsWith("en-GB")) ||
+      null;
+  }
+  if ("speechSynthesis" in window) {
+    pickVoice();
+    window.speechSynthesis.onvoiceschanged = pickVoice;
+  }
+
+  function speak(word) {
+    if (!("speechSynthesis" in window)) return;
+    if (window.speechSynthesis.speaking) window.speechSynthesis.cancel();
+    /* Trailing space avoids the audible click some browsers make at the
+       abrupt end of the audio buffer. */
+    const utterance = new SpeechSynthesisUtterance(`${word} . . .\n\n`);
+    utterance.rate = 1.0;
+    if (preferredVoice) utterance.voice = preferredVoice;
+    window.speechSynthesis.speak(utterance);
+  }
+
+  playbutton.onclick = () => {
+    if (currentWord) speak(currentWord);
+  };
+
+  function gen_q() {
+    currentWord = words[Math.floor(Math.random() * words.length)];
+    spellanswer.value = "";
+    gameresult.innerText = "?";
+    checkbutton.disabled = true;
+    nextbutton.disabled = true;
+    spellanswer.focus();
+    speak(currentWord);
+  }
+
+  /* Check button is only valid once something has been typed. */
+  spellanswer.oninput = () => {
+    checkbutton.disabled = spellanswer.value.trim() == "";
+  };
+
+  /* Check the answer, used by both the Check button and Enter key. */
+  function check_answer() {
+    if (checkbutton.disabled) return;
+    const value = spellanswer.value.trim().toLowerCase();
+    const correct = accepted_spellings(currentWord).some(
+      (spelling) => spelling.toLowerCase() == value,
+    );
+    if (correct) {
+      gameresult.innerText = "✅";
+    } else {
+      gameresult.innerText = "❌";
+    }
+    checkbutton.disabled = true;
+    nextbutton.disabled = false;
+  }
+
+  checkbutton.onclick = () => {
+    check_answer();
+  };
+
+  spellanswer.onkeyup = (event) => {
+    if (event.key === "Enter") check_answer();
+  };
+
+  nextbutton.onclick = () => {
+    gen_q();
+  };
+
+  /* Change difficulty. */
+  chooser.onclick = () => {
+    const child = document.querySelector('input[name="child"]:checked').value;
+    words = child == "joseph" ? josephWords : harrietWords;
+    currentWord = words[Math.floor(Math.random() * words.length)];
+  };
+</script>
+
+      </div>
+    </div>
+  </div>
+  <script src="/js/menu.js">
+  </script>
+</body>
+
+</html>

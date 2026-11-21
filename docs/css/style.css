@@ -209,16 +209,45 @@ pre.highlight {
   margin: 0 auto;
 }
 
-#mathsresult {
+#spellanswer {
+  font-size: clamp(18px, 6vw, 32px);
+  min-height: 50px;
+  max-width: 500px;
+  width: 80%;
+  margin: 5px auto 0;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+#gameresult {
   font-size: 9vw;
   min-height: 12vw;
   margin: 0 auto;
 }
 
-#mathsbutton {
+#mathsbutton,
+#checkbutton,
+#nextbutton {
   font-size: 20px;
   min-height: 30px;
   margin: 0 auto;
+}
+
+#playbutton {
+  font-size: 20px;
+  min-height: 30px;
+  margin: 10px auto 0;
+  padding: 20px 30px;
+  border: 2px solid black;
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+#playbutton span:first-child {
+  font-size: 1.8em;
 }
 
 #mathstimer {
@@ -235,7 +264,7 @@ pre.highlight {
   min-width: 4vw;
 }
 
-#mathsscorebox {
+#gamescorebox {
   display: flex;
   justify-content: space-between;
   column-gap: 5px;

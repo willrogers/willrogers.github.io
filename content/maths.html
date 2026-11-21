@@ -6,7 +6,7 @@ layout: main
 <div id="card">
   <p id="mathstext" class="rotator"></p>
   <input id="mathsanswer" value="" />
-  <div id="mathsresult">?</div>
+  <div id="gameresult">?</div>
   <button id="mathsbutton">Start</button>
   <div id="childchooser">
     <div>
@@ -19,9 +19,9 @@ layout: main
     </div>
   </div>
   <div id="mathstimer">20</div>
-  <div id="mathsscorebox">
+  <div id="gamescorebox">
     <div>Score:</div>
-    <div id="mathsscore">0</div>
+    <div id="gamescore">0</div>
   </div>
 </div>
 <script>
@@ -33,7 +33,7 @@ layout: main
   let ops = [PLUS, TIMES, MINUS];
   let maxes = { "+": plusmax, x: timesmax, "-": plusmax };
   const mathstext = document.getElementById("mathstext");
-  const mathsresult = document.getElementById("mathsresult");
+  const gameresult = document.getElementById("gameresult");
   const mathsbutton = document.getElementById("mathsbutton");
   const chooser = document.getElementById("childchooser");
   const timer = document.getElementById("mathstimer");
@@ -74,7 +74,7 @@ layout: main
     let q = `${first} ${op} ${second} = `;
     mathstext.innerText = q;
     mathsanswer.value = "";
-    mathsresult.innerText = "?";
+    gameresult.innerText = "?";
     mathsbutton.disabled = true;
     mathsbutton.innerText = "Try again";
     started = true;
@@ -82,8 +82,8 @@ layout: main
     timer.innerText = 20;
   }
   function modify_score(value) {
-    document.getElementById("mathsscore").innerText =
-      parseInt(document.getElementById("mathsscore").innerText) + value;
+    document.getElementById("gamescore").innerText =
+      parseInt(document.getElementById("gamescore").innerText) + value;
   }
 
   setInterval(() => {
@@ -94,7 +94,7 @@ layout: main
     if (parseInt(timer.innerText) <= 0) {
       gen_q();
       modify_score(-1);
-      mathsresult.innerText = "❌";
+      gameresult.innerText = "❌";
       timer.innerText = 20;
     }
   }, 1000);
@@ -103,19 +103,19 @@ layout: main
   mathsanswer.onkeyup = (event) => {
     value = event.target.value;
     if (event.key !== "Enter") {
-      mathsresult.innerText = "?";
+      gameresult.innerText = "?";
       return;
     }
     if (value == "") {
-      mathsresult.innerText = "?";
+      gameresult.innerText = "?";
       mathsbutton.disabled = true;
     } else if (op == PLUS && parseInt(value) == first + second) {
-      mathsresult.innerText = "✅";
+      gameresult.innerText = "✅";
       mathsbutton.disabled = false;
       timerRunning = false;
       modify_score(1);
     } else if (op == TIMES && parseInt(value) == first * second) {
-      mathsresult.innerText = "✅";
+      gameresult.innerText = "✅";
       timerRunning = false;
       mathsbutton.disabled = false;
       modify_score(1);
@@ -123,12 +123,12 @@ layout: main
       op == MINUS &&
       parseInt(value) == Math.max(first, second) - Math.min(first, second)
     ) {
-      mathsresult.innerText = "✅";
+      gameresult.innerText = "✅";
       timerRunning = false;
       mathsbutton.disabled = false;
       modify_score(1);
     } else {
-      mathsresult.innerText = "❌";
+      gameresult.innerText = "❌";
       modify_score(-1);
       mathsbutton.disabled = true;
     }
