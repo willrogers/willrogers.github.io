@@ -219,6 +219,14 @@ pre.highlight {
   margin-right: auto;
 }
 
+#correctanswer {
+  font-size: clamp(14px, 3vw, 18px);
+  color: #b00020;
+  min-height: 1.5em;
+  margin: 5px auto 0;
+  text-align: center;
+}
+
 #gameresult {
   font-size: 9vw;
   min-height: 12vw;

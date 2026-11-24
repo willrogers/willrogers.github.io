@@ -6,6 +6,7 @@ layout: main
 <div id="card">
   <button id="playbutton"><span>🔊</span><span>Play word</span></button>
   <input id="spellanswer" value="" autocomplete="off" />
+  <div id="correctanswer"></div>
   <button id="checkbutton" disabled>Check</button>
   <div id="gameresult">?</div>
   <button id="nextbutton" disabled>Next</button>
@@ -90,6 +91,7 @@ layout: main
 
   const spellanswer = document.getElementById("spellanswer");
   const gameresult = document.getElementById("gameresult");
+  const correctanswer = document.getElementById("correctanswer");
   const nextbutton = document.getElementById("nextbutton");
   const checkbutton = document.getElementById("checkbutton");
   const playbutton = document.getElementById("playbutton");
@@ -131,6 +133,7 @@ layout: main
     currentWord = words[Math.floor(Math.random() * words.length)];
     spellanswer.value = "";
     gameresult.innerText = "?";
+    correctanswer.innerText = "";
     checkbutton.disabled = true;
     nextbutton.disabled = true;
     spellanswer.focus();
@@ -151,8 +154,10 @@ layout: main
     );
     if (correct) {
       gameresult.innerText = "✅";
+      correctanswer.innerText = "";
     } else {
       gameresult.innerText = "❌";
+      correctanswer.innerText = `Correct spelling: ${currentWord}`;
     }
     checkbutton.disabled = true;
     nextbutton.disabled = false;
@@ -174,6 +179,6 @@ layout: main
   chooser.onclick = () => {
     const child = document.querySelector('input[name="child"]:checked').value;
     words = child == "joseph" ? josephWords : harrietWords;
-    currentWord = words[Math.floor(Math.random() * words.length)];
+    gen_q();
   };
 </script>
