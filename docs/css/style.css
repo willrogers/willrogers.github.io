@@ -194,6 +194,10 @@ pre.highlight {
   }
 }
 
+html.phone-keyboard #card.spelling-card {
+  width: 97%;
+}
+
 #cardtext {
   font-size: 20vw;
   min-height: 25vw;
@@ -252,6 +256,16 @@ pre.highlight {
     width: 100%;
     padding: 0 4px;
   }
+}
+
+html.phone-keyboard #touchkeyboard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin: 10px auto;
+  width: 100%;
+  padding: 0 4px;
 }
 
 #touchkeyboard .kbrow {

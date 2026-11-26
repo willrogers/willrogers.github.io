@@ -203,17 +203,29 @@
   const touchkeyboard = document.getElementById("touchkeyboard");
 
   /* On phones, show an on-screen keyboard and stop the input from opening
-     the device's native virtual keyboard. Desktop/tablet pointers keep the
-     normal text input behaviour. */
-  const phoneQuery = window.matchMedia("(pointer: coarse) and (max-width: 600px)");
-  function update_keyboard_mode(isPhone) {
-    spellanswer.readOnly = isPhone;
+     the device's native virtual keyboard. Detecting this purely via the CSS
+     `pointer: coarse` media feature is unreliable (some mobile browsers/
+     WebViews don't support it), so detect touch + narrow width in JS and
+     drive everything (card width, keyboard visibility, input mode) off a
+     single `phone-keyboard` class on <html>. `inputmode="none"` suppresses
+     only the on-screen keyboard — the field stays fully editable, so a
+     physical keyboard (e.g. a Bluetooth keyboard or a 2-in-1 laptop) still
+     works. */
+  function is_phone_layout() {
+    const hasTouch =
+      "ontouchstart" in window ||
+      navigator.maxTouchPoints > 0 ||
+      navigator.msMaxTouchPoints > 0;
+    return hasTouch && window.innerWidth <= 600;
+  }
+  function update_keyboard_mode() {
+    const isPhone = is_phone_layout();
+    document.documentElement.classList.toggle("phone-keyboard", isPhone);
     spellanswer.inputMode = isPhone ? "none" : "text";
   }
-  update_keyboard_mode(phoneQuery.matches);
-  phoneQuery.addEventListener("change", (event) =>
-    update_keyboard_mode(event.matches),
-  );
+  update_keyboard_mode();
+  window.addEventListener("resize", update_keyboard_mode);
+  window.addEventListener("orientationchange", update_keyboard_mode);
 
   function insert_at_cursor(text) {
     const start = spellanswer.selectionStart ?? spellanswer.value.length;
@@ -274,6 +286,7 @@
     utterance.rate = 1.0;
     if (preferredVoice) utterance.voice = preferredVoice;
     window.speechSynthesis.speak(utterance);
+    spellanswer.focus();
   }
 
   playbutton.onclick = () => {
@@ -287,7 +300,6 @@
     correctanswer.innerText = "";
     checkbutton.disabled = true;
     nextbutton.disabled = true;
-    spellanswer.focus();
     speak(currentWord);
   }
 
