@@ -72,10 +72,45 @@
       <div id="content">
         
 <h1>Spelling challenge</h1>
-<div id="card">
+<div id="card" class="spelling-card">
   <button id="playbutton"><span>🔊</span><span>Play word</span></button>
   <input id="spellanswer" value="" autocomplete="off" />
   <div id="correctanswer"></div>
+  <div id="touchkeyboard">
+    <div class="kbrow">
+      <button type="button" data-key="q">q</button>
+      <button type="button" data-key="w">w</button>
+      <button type="button" data-key="e">e</button>
+      <button type="button" data-key="r">r</button>
+      <button type="button" data-key="t">t</button>
+      <button type="button" data-key="y">y</button>
+      <button type="button" data-key="u">u</button>
+      <button type="button" data-key="i">i</button>
+      <button type="button" data-key="o">o</button>
+      <button type="button" data-key="p">p</button>
+    </div>
+    <div class="kbrow">
+      <button type="button" data-key="a">a</button>
+      <button type="button" data-key="s">s</button>
+      <button type="button" data-key="d">d</button>
+      <button type="button" data-key="f">f</button>
+      <button type="button" data-key="g">g</button>
+      <button type="button" data-key="h">h</button>
+      <button type="button" data-key="j">j</button>
+      <button type="button" data-key="k">k</button>
+      <button type="button" data-key="l">l</button>
+    </div>
+    <div class="kbrow">
+      <button type="button" data-key="z">z</button>
+      <button type="button" data-key="x">x</button>
+      <button type="button" data-key="c">c</button>
+      <button type="button" data-key="v">v</button>
+      <button type="button" data-key="b">b</button>
+      <button type="button" data-key="n">n</button>
+      <button type="button" data-key="m">m</button>
+      <button type="button" id="kbbackspace">⌫</button>
+    </div>
+  </div>
   <button id="checkbutton" disabled>Check</button>
   <div id="gameresult">?</div>
   <button id="nextbutton" disabled>Next</button>
@@ -165,6 +200,53 @@
   const checkbutton = document.getElementById("checkbutton");
   const playbutton = document.getElementById("playbutton");
   const chooser = document.getElementById("childchooser");
+  const touchkeyboard = document.getElementById("touchkeyboard");
+
+  /* On phones, show an on-screen keyboard and stop the input from opening
+     the device's native virtual keyboard. Desktop/tablet pointers keep the
+     normal text input behaviour. */
+  const phoneQuery = window.matchMedia("(pointer: coarse) and (max-width: 600px)");
+  function update_keyboard_mode(isPhone) {
+    spellanswer.readOnly = isPhone;
+    spellanswer.inputMode = isPhone ? "none" : "text";
+  }
+  update_keyboard_mode(phoneQuery.matches);
+  phoneQuery.addEventListener("change", (event) =>
+    update_keyboard_mode(event.matches),
+  );
+
+  function insert_at_cursor(text) {
+    const start = spellanswer.selectionStart ?? spellanswer.value.length;
+    const end = spellanswer.selectionEnd ?? spellanswer.value.length;
+    spellanswer.value =
+      spellanswer.value.slice(0, start) + text + spellanswer.value.slice(end);
+    const pos = start + text.length;
+    spellanswer.setSelectionRange(pos, pos);
+    spellanswer.dispatchEvent(new Event("input"));
+  }
+
+  touchkeyboard.querySelectorAll("button[data-key]").forEach((key) => {
+    key.onclick = () => {
+      spellanswer.focus();
+      insert_at_cursor(key.dataset.key);
+    };
+  });
+
+  document.getElementById("kbbackspace").onclick = () => {
+    spellanswer.focus();
+    const start = spellanswer.selectionStart ?? spellanswer.value.length;
+    const end = spellanswer.selectionEnd ?? spellanswer.value.length;
+    if (start == end && start > 0) {
+      spellanswer.value =
+        spellanswer.value.slice(0, start - 1) + spellanswer.value.slice(end);
+      spellanswer.setSelectionRange(start - 1, start - 1);
+    } else {
+      spellanswer.value =
+        spellanswer.value.slice(0, start) + spellanswer.value.slice(end);
+      spellanswer.setSelectionRange(start, start);
+    }
+    spellanswer.dispatchEvent(new Event("input"));
+  };
 
   /* Local/on-device voices open and close the audio hardware for every
      utterance, which causes an audible click. Prefer a remote (network)
