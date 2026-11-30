@@ -61,6 +61,7 @@ layout: main
     "because",
     "beautiful",
     "boat",
+    "business",
     "coat",
     "could",
     "definitely",
@@ -69,12 +70,13 @@ layout: main
     "favourite",
     "February",
     "flight",
-    "graph",
+    "gravy",
     "important",
     "interesting",
     "knowledge",
     "library",
     "minute",
+    "monkey",
     "necessary",
     "particular",
     "should",
@@ -84,37 +86,46 @@ layout: main
     "thought",
     "through",
     "wait",
+    "weather",
+    "which",
+    "wizard",
     "with",
   ];
   const harrietWords = [
-    "cat",
-    "dog",
-    "jump",
-    "play",
-    "happy",
-    "friend",
-    "house",
-    "water",
-    "school",
-    "garden",
-    "because",
-    "little",
-    "people",
-    "could",
-    "would",
     "again",
-    "every",
-    "great",
-    "other",
     "animal",
+    "because",
+    "bottle",
+    "Christmas",
+    "could",
+    "every",
+    "father",
+    "fly",
+    "friend",
+    "garden",
+    "great",
+    "happy",
+    "house",
+    "jump",
+    "little",
+    "other",
+    "pasta",
+    "people",
+    "play",
+    "school",
+    "sparkling",
+    "water",
+    "would",
   ];
 
   /* Some words have homophones that should also be accepted as correct
      spellings when the word is dictated aloud. */
   const HOMOPHONES = {
-    wait: ["weight"],
-    would: ["wood"],
     through: ["threw"],
+    wait: ["weight"],
+    weather: ["whether"],
+    which: ["witch"],
+    would: ["wood"],
   };
 
   function accepted_spellings(word) {
@@ -122,7 +133,24 @@ layout: main
   }
 
   let words = josephWords;
-  let currentWord = words[Math.floor(Math.random() * words.length)];
+
+  /* Draw words from a shuffled "bag" so none repeats until every word in
+     the current list has been used once, then reshuffle and start again. */
+  let wordPool = [];
+  function shuffle(array) {
+    const copy = [...array];
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+  function next_word() {
+    if (wordPool.length === 0) wordPool = shuffle(words);
+    return wordPool.pop();
+  }
+
+  let currentWord = next_word();
 
   const spellanswer = document.getElementById("spellanswer");
   const gameresult = document.getElementById("gameresult");
@@ -225,7 +253,7 @@ layout: main
   };
 
   function gen_q() {
-    currentWord = words[Math.floor(Math.random() * words.length)];
+    currentWord = next_word();
     spellanswer.value = "";
     gameresult.innerText = "?";
     correctanswer.innerText = "";
@@ -273,6 +301,7 @@ layout: main
   chooser.onclick = () => {
     const child = document.querySelector('input[name="child"]:checked').value;
     words = child == "joseph" ? josephWords : harrietWords;
+    wordPool = [];
     gen_q();
   };
 </script>
