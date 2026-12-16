@@ -154,33 +154,76 @@ export class InputManager {
       a: "jump",
     };
 
+    const btnByKey = new Map();
     for (const btn of buttons) {
-      const action = keyMap[btn.dataset.touchKey];
-      if (!action) continue;
-      const sourceId = `touch-${btn.dataset.touchKey}`;
+      btnByKey.set(btn.dataset.touchKey, btn);
+    }
 
-      const press = (e) => {
-        e.preventDefault();
-        this._triggerGesture();
-        btn.classList.add("pressed");
-        const newlyPressed = this._setSource(action, sourceId, true);
+    // Track active pointerId -> touchKey so sliding a thumb across D-pad buttons works seamlessly
+    const activePointers = new Map();
+
+    const activateKey = (pointerId, touchKey) => {
+      const prevKey = activePointers.get(pointerId);
+      if (prevKey === touchKey) return;
+      if (prevKey) {
+        const prevAction = keyMap[prevKey];
+        const prevBtn = btnByKey.get(prevKey);
+        if (prevBtn) prevBtn.classList.remove("pressed");
+        if (prevAction) {
+          this._setSource(prevAction, `touch-${pointerId}`, false);
+        }
+      }
+      if (touchKey && keyMap[touchKey]) {
+        activePointers.set(pointerId, touchKey);
+        const btn = btnByKey.get(touchKey);
+        if (btn) btn.classList.add("pressed");
+        const action = keyMap[touchKey];
+        const newlyPressed = this._setSource(
+          action,
+          `touch-${pointerId}`,
+          true,
+        );
         if (newlyPressed) {
           if (action === "jump") this._stepQueued.jump = true;
           if (action === "run") this._stepQueued.fire = true;
         }
-      };
+      } else {
+        activePointers.delete(pointerId);
+      }
+    };
 
-      const release = (e) => {
+    for (const btn of buttons) {
+      const touchKey = btn.dataset.touchKey;
+      if (!keyMap[touchKey]) continue;
+
+      btn.addEventListener("pointerdown", (e) => {
         e.preventDefault();
-        btn.classList.remove("pressed");
-        this._setSource(action, sourceId, false);
-      };
-
-      btn.addEventListener("pointerdown", press);
-      btn.addEventListener("pointerup", release);
-      btn.addEventListener("pointercancel", release);
-      btn.addEventListener("pointerleave", release);
+        this._triggerGesture();
+        activateKey(e.pointerId, touchKey);
+      });
     }
+
+    container.addEventListener("pointermove", (e) => {
+      if (!activePointers.has(e.pointerId)) return;
+      e.preventDefault();
+      const el = document.elementFromPoint(e.clientX, e.clientY);
+      const targetBtn = el ? el.closest("[data-touch-key]") : null;
+      const nextKey = targetBtn ? targetBtn.dataset.touchKey : null;
+      const curKey = activePointers.get(e.pointerId);
+      // Only allow sliding within D-pad keys so thumb drift doesn't accidentally fire A/B
+      const dpadKeys = new Set(["left", "down", "right"]);
+      if (dpadKeys.has(curKey) && nextKey && dpadKeys.has(nextKey)) {
+        activateKey(e.pointerId, nextKey);
+      }
+    });
+
+    const endPointer = (e) => {
+      if (!activePointers.has(e.pointerId)) return;
+      activateKey(e.pointerId, null);
+    };
+
+    window.addEventListener("pointerup", endPointer);
+    window.addEventListener("pointercancel", endPointer);
   }
 
   consumeStepActions() {

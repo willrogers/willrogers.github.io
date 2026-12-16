@@ -2213,9 +2213,12 @@ export class GameEngine {
   }
 
   _renderHud(ctx) {
-    const padX = 10;
+    const compact = this.viewWidth < 280;
+    const padX = compact ? 6 : 10;
     const topY = 8;
-    const usableW = Math.min(260, Math.max(210, this.viewWidth - 105));
+    const usableW = compact
+      ? Math.max(150, this.viewWidth - padX * 2)
+      : Math.min(260, Math.max(210, this.viewWidth - 105));
 
     // SCORE
     const hudName =
@@ -2234,29 +2237,29 @@ export class GameEngine {
     );
 
     // COINS
-    const coinX = Math.round(padX + usableW * 0.24);
+    const coinX = Math.round(padX + usableW * (compact ? 0.27 : 0.24));
     ctx.drawImage(this.atlas.misc.miniCoin, coinX, topY + 7);
     drawPixelText(
       ctx,
       `×${String(this.coins).padStart(2, "0")}`,
-      coinX + 10,
+      coinX + 9,
       topY + 9,
       "#fbd000",
     );
 
     // WORLD
-    const worldX = Math.round(padX + usableW * 0.44);
-    drawPixelText(ctx, "WORLD", worldX, topY, "#ffffff");
+    const worldX = Math.round(padX + usableW * (compact ? 0.47 : 0.44));
+    drawPixelText(ctx, compact ? "WLD" : "WORLD", worldX, topY, "#ffffff");
     drawPixelText(
       ctx,
       this.level ? this.level.id : "1-1",
-      worldX + 6,
+      worldX + (compact ? 0 : 6),
       topY + 9,
       "#ffffff",
     );
 
     // TIME
-    const timeX = Math.round(padX + usableW * 0.64);
+    const timeX = Math.round(padX + usableW * (compact ? 0.64 : 0.64));
     drawPixelText(ctx, "TIME", timeX, topY, "#ffffff");
     if (this.rewardMode) {
       const urgent = this.rewardTimeLeft <= 15;
@@ -2279,13 +2282,25 @@ export class GameEngine {
     }
 
     // LIVES (normal) or DEATHS (reward unlimited-lives mode)
-    const rightX = Math.round(padX + usableW * 0.84);
+    const rightX = Math.round(padX + usableW * (compact ? 0.83 : 0.84));
     if (this.rewardMode) {
-      drawPixelText(ctx, "DEATHS", rightX, topY, "#ffffff");
-      drawPixelText(ctx, String(this.deaths), rightX + 12, topY + 9, "#ffb860");
+      drawPixelText(ctx, compact ? "KO" : "DEATHS", rightX, topY, "#ffffff");
+      drawPixelText(
+        ctx,
+        String(this.deaths),
+        rightX + (compact ? 3 : 12),
+        topY + 9,
+        "#ffb860",
+      );
     } else {
-      drawPixelText(ctx, "LIVES", rightX, topY, "#ffffff");
-      drawPixelText(ctx, `×${this.lives}`, rightX + 6, topY + 9, "#80f860");
+      drawPixelText(ctx, compact ? "LIV" : "LIVES", rightX, topY, "#ffffff");
+      drawPixelText(
+        ctx,
+        `×${this.lives}`,
+        rightX + (compact ? 2 : 6),
+        topY + 9,
+        "#80f860",
+      );
     }
   }
 

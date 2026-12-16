@@ -22,25 +22,32 @@ body {
 }
 
 #game-root {
-  position: relative;
+  position: fixed;
+  top: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   overflow: hidden;
 }
 
 #game-canvas {
   display: block;
-  width: 100vw;
-  height: 100vh;
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
+  order: 1;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
 }
 
 /* Top-right utility buttons */
 #hud-actions {
-  position: fixed;
-  top: 10px;
-  right: 12px;
+  position: absolute;
+  top: calc(8px + env(safe-area-inset-top, 0px));
+  right: calc(10px + env(safe-area-inset-right, 0px));
   z-index: 20;
   display: flex;
   gap: 6px;
@@ -83,13 +90,14 @@ body {
 
 /* Modal overlays */
 .overlay {
-  position: fixed;
+  position: absolute;
   inset: 0;
   z-index: 30;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px;
+  padding: 16px;
+  overflow-y: auto;
   background: rgba(0, 0, 0, 0.52);
   backdrop-filter: blur(2px);
 }
@@ -322,12 +330,13 @@ kbd {
 /* Touch controls: hidden on mouse/keyboard devices */
 #touch-controls {
   display: none;
-  position: fixed;
+  position: absolute;
   left: 0;
   right: 0;
-  bottom: 16px;
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
   z-index: 15;
-  padding: 0 18px;
+  padding: 0 max(18px, env(safe-area-inset-right, 0px)) 0
+    max(18px, env(safe-area-inset-left, 0px));
   justify-content: space-between;
   align-items: flex-end;
   pointer-events: none;
@@ -339,6 +348,144 @@ kbd {
   }
 }
 
+html.touch-device #touch-controls {
+  display: flex;
+}
+
+/* On mobile portrait, dock controls & utility bar cleanly BELOW the game canvas
+   so fingers and buttons never cover the player or ground. */
+@media (pointer: coarse) and (orientation: portrait) {
+  #hud-actions {
+    position: static;
+    order: 2;
+    flex: 0 0 auto;
+    justify-content: center;
+    padding: 8px 12px;
+    background: #141824;
+    border-top: 3px solid #2c344c;
+  }
+
+  #touch-controls {
+    position: relative;
+    bottom: auto;
+    order: 3;
+    flex: 0 0 auto;
+    display: flex;
+    height: 32dvh;
+    min-height: 170px;
+    max-height: 260px;
+    padding: 14px max(18px, env(safe-area-inset-right, 0px))
+      calc(18px + env(safe-area-inset-bottom, 0px))
+      max(18px, env(safe-area-inset-left, 0px));
+    background: linear-gradient(180deg, #1b2030 0%, #10131e 100%);
+    align-items: center;
+    justify-content: space-between;
+    pointer-events: auto;
+  }
+}
+
+html.touch-device.portrait-layout #hud-actions {
+  position: static;
+  order: 2;
+  flex: 0 0 auto;
+  justify-content: center;
+  padding: 8px 12px;
+  background: #141824;
+  border-top: 3px solid #2c344c;
+}
+
+html.touch-device.portrait-layout #touch-controls {
+  position: relative;
+  bottom: auto;
+  order: 3;
+  flex: 0 0 auto;
+  display: flex;
+  height: 32dvh;
+  min-height: 170px;
+  max-height: 260px;
+  padding: 14px max(18px, env(safe-area-inset-right, 0px))
+    calc(18px + env(safe-area-inset-bottom, 0px))
+    max(18px, env(safe-area-inset-left, 0px));
+  background: linear-gradient(180deg, #1b2030 0%, #10131e 100%);
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: auto;
+}
+
+/* Compact modal & touch button sizing on short mobile landscape screens */
+@media (max-height: 520px) {
+  .overlay {
+    align-items: flex-start;
+    padding: 8px;
+  }
+
+  .modal-card {
+    padding: 12px 16px;
+  }
+
+  .modal-card h1 {
+    font-size: 20px;
+  }
+
+  .controls-grid {
+    gap: 4px;
+    padding: 6px 10px;
+    margin-bottom: 8px;
+  }
+
+  .control-row {
+    font-size: 11px;
+  }
+
+  .subtitle,
+  .modal-hint,
+  .final-stats,
+  .reward-summary {
+    margin-bottom: 8px;
+    font-size: 12px;
+  }
+
+  .world-picker {
+    margin-bottom: 8px;
+  }
+
+  .primary-btn,
+  .secondary-btn {
+    padding: 8px 12px;
+    font-size: 12px;
+  }
+
+  #touch-controls {
+    bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+    padding: 0 max(12px, env(safe-area-inset-right, 0px)) 0
+      max(12px, env(safe-area-inset-left, 0px));
+  }
+
+  .touch-btn {
+    width: 46px;
+    height: 46px;
+    font-size: 17px;
+  }
+
+  .touch-btn.action-a,
+  .touch-btn.action-b {
+    width: 54px;
+    height: 54px;
+  }
+}
+
+/* On short touch landscape screens, hide the desktop keyboard legend so the Start button fits without scrolling */
+@media (max-height: 460px) {
+  html.touch-device .controls-grid,
+  html.touch-device .title-badge {
+    display: none;
+  }
+
+  html.touch-device .overlay {
+    align-items: center;
+  }
+}
+
 .touch-dpad,
 .touch-actions {
   display: flex;
@@ -347,11 +494,11 @@ kbd {
 }
 
 .touch-btn {
-  width: 58px;
-  height: 58px;
+  width: 56px;
+  height: 56px;
   border-radius: 14px;
   border: 3px solid rgba(255, 255, 255, 0.65);
-  background: rgba(0, 0, 0, 0.45);
+  background: rgba(255, 255, 255, 0.1);
   color: #ffffff;
   font-family: inherit;
   font-size: 20px;
@@ -365,10 +512,10 @@ kbd {
 .touch-btn.action-a,
 .touch-btn.action-b {
   border-radius: 50%;
-  width: 64px;
-  height: 64px;
-  background: rgba(229, 37, 33, 0.65);
-  border-color: rgba(255, 200, 200, 0.85);
+  width: 66px;
+  height: 66px;
+  background: rgba(229, 37, 33, 0.8);
+  border-color: rgba(255, 200, 200, 0.9);
 }
 
 .touch-btn.pressed {

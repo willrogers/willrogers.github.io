@@ -245,4 +245,48 @@ test.describe("2D Platformer", () => {
       }
     }
   });
+
+  test("docks touch controls below the canvas on mobile portrait with zero overlap", async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      hasTouch: true,
+      isMobile: true,
+    });
+    const page = await context.newPage();
+    await page.goto("/platformer/?character=harriet");
+    await page.locator("#btn-start").click();
+    await waitForPlaying(page);
+
+    const layout = await page.evaluate(() => {
+      const canvas = document
+        .getElementById("game-canvas")
+        .getBoundingClientRect();
+      const hud = document
+        .getElementById("hud-actions")
+        .getBoundingClientRect();
+      const touch = document
+        .getElementById("touch-controls")
+        .getBoundingClientRect();
+      return {
+        canvasBottom: Math.round(canvas.bottom),
+        canvasHeight: Math.round(canvas.height),
+        hudTop: Math.round(hud.top),
+        hudBottom: Math.round(hud.bottom),
+        touchTop: Math.round(touch.top),
+        touchBottom: Math.round(touch.bottom),
+        touchHeight: Math.round(touch.height),
+        innerHeight: window.innerHeight,
+      };
+    });
+
+    expect(layout.canvasHeight).toBeGreaterThan(300);
+    expect(layout.touchHeight).toBeGreaterThanOrEqual(170);
+    expect(layout.hudTop).toBeGreaterThanOrEqual(layout.canvasBottom - 1);
+    expect(layout.touchTop).toBeGreaterThanOrEqual(layout.hudBottom - 1);
+    expect(layout.touchBottom).toBeLessThanOrEqual(layout.innerHeight + 1);
+
+    await context.close();
+  });
 });

@@ -237,12 +237,64 @@ function initPlatformer() {
     }
   }
 
+  function getVisibleViewport() {
+    const vv = window.visualViewport;
+    if (vv) {
+      return {
+        width: Math.max(1, Math.round(vv.width)),
+        height: Math.max(1, Math.round(vv.height)),
+        offsetTop: Math.max(0, Math.round(vv.offsetTop)),
+        offsetLeft: Math.max(0, Math.round(vv.offsetLeft)),
+      };
+    }
+    return {
+      width: window.innerWidth,
+      height: window.innerHeight,
+      offsetTop: 0,
+      offsetLeft: 0,
+    };
+  }
+
+  function updateDeviceClasses(vp) {
+    const hasTouch =
+      "ontouchstart" in window ||
+      navigator.maxTouchPoints > 0 ||
+      navigator.msMaxTouchPoints > 0 ||
+      (window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+    const isPortrait = vp.height > vp.width;
+    document.documentElement.classList.toggle("touch-device", hasTouch);
+    document.documentElement.classList.toggle(
+      "portrait-layout",
+      hasTouch && isPortrait,
+    );
+  }
+
   function handleResize() {
-    engine.resize(window.innerWidth, window.innerHeight);
+    const vp = getVisibleViewport();
+    root.style.width = `${vp.width}px`;
+    root.style.height = `${vp.height}px`;
+    root.style.top = `${vp.offsetTop}px`;
+    root.style.left = `${vp.offsetLeft}px`;
+    updateDeviceClasses(vp);
+    const w = canvas.clientWidth || vp.width;
+    const h = canvas.clientHeight || vp.height;
+    engine.resize(w, h);
   }
 
   handleResize();
   window.addEventListener("resize", handleResize);
+  window.addEventListener("orientationchange", () => {
+    handleResize();
+    setTimeout(handleResize, 250);
+  });
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", handleResize);
+    window.visualViewport.addEventListener("scroll", handleResize);
+  }
+  if (typeof ResizeObserver !== "undefined") {
+    const ro = new ResizeObserver(() => handleResize());
+    ro.observe(canvas);
+  }
 
   // Character selection buttons on standalone title screen
   for (const btn of charButtons) {
