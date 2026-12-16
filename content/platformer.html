@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#000000" />
+    <title>Super Platformer — Will Rogers</title>
+    <link rel="shortcut icon" href="/static/favicon.ico" />
+    <link rel="stylesheet" href="/css/platformer.css" />
+  </head>
+  <body>
+    <main id="game-root" data-state="title">
+      <canvas id="game-canvas" aria-label="2D Platformer Game Canvas"></canvas>
+
+      <div id="hud-actions" aria-label="Game controls">
+        <button
+          type="button"
+          id="btn-mute"
+          class="hud-btn"
+          title="Toggle sound (M)"
+          aria-pressed="false"
+        >
+          SFX: ON
+        </button>
+        <button
+          type="button"
+          id="btn-pause"
+          class="hud-btn"
+          title="Pause game (P)"
+        >
+          PAUSE
+        </button>
+        <button
+          type="button"
+          id="btn-restart"
+          class="hud-btn"
+          title="Restart level (R)"
+        >
+          RESET
+        </button>
+        <a
+          href="/links/"
+          id="hud-back-link"
+          class="hud-btn hud-link"
+          title="Back to links"
+        >
+          ← SITE
+        </a>
+      </div>
+
+      <!-- Title Overlay -->
+      <section
+        id="overlay-title"
+        class="overlay"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="game-title"
+      >
+        <div class="modal-card title-card">
+          <div id="title-badge" class="title-badge">WORLD 1-1 TO 1-3</div>
+          <h1 id="game-title">SUPER PIXEL BROS.</h1>
+          <p id="game-subtitle" class="subtitle">Classic 2D Platformer</p>
+          <p id="reward-resume-summary" class="reward-summary hidden"></p>
+
+          <div class="controls-grid" aria-label="Keyboard controls">
+            <div class="control-row">
+              <span class="key-group">
+                <kbd>←</kbd><kbd>→</kbd><kbd>↓</kbd>
+              </span>
+              <span class="control-desc">Move &amp; Crouch</span>
+            </div>
+            <div class="control-row">
+              <span class="key-group"><kbd>Z</kbd></span>
+              <span class="control-desc">B Button — Run &amp; Fireball</span>
+            </div>
+            <div class="control-row">
+              <span class="key-group"><kbd>X</kbd> / <kbd>Space</kbd></span>
+              <span class="control-desc">A Button — Jump (Hold = Higher)</span>
+            </div>
+            <div class="control-row">
+              <span class="key-group"
+                ><kbd>P</kbd> <kbd>M</kbd> <kbd>R</kbd></span
+              >
+              <span class="control-desc">Pause / Sound / Restart</span>
+            </div>
+          </div>
+
+          <div
+            id="character-picker"
+            class="world-picker"
+            role="group"
+            aria-label="Select character"
+          >
+            <button
+              type="button"
+              class="char-btn active"
+              data-character="classic"
+            >
+              Classic
+            </button>
+            <button type="button" class="char-btn" data-character="joseph">
+              Joseph
+            </button>
+            <button type="button" class="char-btn" data-character="harriet">
+              Harriet
+            </button>
+          </div>
+
+          <div
+            id="world-picker"
+            class="world-picker"
+            role="group"
+            aria-label="Select starting world"
+          >
+            <button type="button" class="world-btn active" data-world="0">
+              1-1 Overworld
+            </button>
+            <button type="button" class="world-btn" data-world="1">
+              1-2 Cavern
+            </button>
+            <button type="button" class="world-btn" data-world="2">
+              1-3 Skyway
+            </button>
+          </div>
+
+          <div class="modal-actions">
+            <button type="button" id="btn-start" class="primary-btn">
+              START GAME (ENTER)
+            </button>
+            <button
+              type="button"
+              id="btn-start-fresh"
+              class="secondary-btn hidden"
+            >
+              START FRESH FROM 1-1
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Pause Overlay -->
+      <section
+        id="overlay-pause"
+        class="overlay hidden"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="pause-title"
+      >
+        <div class="modal-card">
+          <h2 id="pause-title">PAUSED</h2>
+          <p class="final-stats" id="pause-stats"></p>
+          <p class="modal-hint">Press Enter, Esc, or P to resume</p>
+          <div class="modal-actions">
+            <button type="button" id="btn-resume" class="primary-btn">
+              RESUME (ENTER)
+            </button>
+            <button type="button" id="btn-pause-restart" class="secondary-btn">
+              RESTART LEVEL
+            </button>
+            <button type="button" id="btn-pause-title" class="secondary-btn">
+              TITLE SCREEN
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Game Over Overlay -->
+      <section
+        id="overlay-gameover"
+        class="overlay hidden"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="gameover-title"
+      >
+        <div class="modal-card">
+          <h2 id="gameover-title">GAME OVER</h2>
+          <p class="final-stats" id="gameover-stats">SCORE: 000000</p>
+          <div class="modal-actions">
+            <button type="button" id="btn-gameover-retry" class="primary-btn">
+              TRY AGAIN (ENTER)
+            </button>
+            <button type="button" id="btn-gameover-title" class="secondary-btn">
+              TITLE SCREEN
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Victory Overlay -->
+      <section
+        id="overlay-victory"
+        class="overlay hidden"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="victory-title"
+      >
+        <div class="modal-card victory-card">
+          <div class="title-badge">ALL WORLDS CLEARED!</div>
+          <h2 id="victory-title">THANK YOU, HERO!</h2>
+          <p class="final-stats" id="victory-stats">SCORE: 000000</p>
+          <div class="modal-actions">
+            <button type="button" id="btn-victory-replay" class="primary-btn">
+              PLAY AGAIN (ENTER)
+            </button>
+            <button type="button" id="btn-victory-title" class="secondary-btn">
+              TITLE SCREEN
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Time's Up Overlay (Reward Mode) -->
+      <section
+        id="overlay-timeup"
+        class="overlay hidden"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="timeup-title"
+      >
+        <div class="modal-card victory-card">
+          <div id="timeup-badge" class="title-badge">TIMED RUN COMPLETE</div>
+          <h2 id="timeup-title">TIME'S UP!</h2>
+          <p class="final-stats" id="timeup-stats">WORLD 1-1 • DEATHS: 0</p>
+          <p class="modal-hint" id="timeup-hint">
+            Your progress is saved! Complete another set to resume right here.
+          </p>
+          <div class="modal-actions">
+            <button type="button" id="btn-timeup-return" class="primary-btn">
+              CONTINUE (ENTER)
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Touch Controls (shown only on touch devices) -->
+      <div id="touch-controls" aria-label="Touch game controller">
+        <div class="touch-dpad">
+          <button
+            type="button"
+            class="touch-btn dpad-left"
+            data-touch-key="left"
+            aria-label="Move Left"
+          >
+            ◀
+          </button>
+          <button
+            type="button"
+            class="touch-btn dpad-down"
+            data-touch-key="down"
+            aria-label="Crouch"
+          >
+            ▼
+          </button>
+          <button
+            type="button"
+            class="touch-btn dpad-right"
+            data-touch-key="right"
+            aria-label="Move Right"
+          >
+            ▶
+          </button>
+        </div>
+        <div class="touch-actions">
+          <button
+            type="button"
+            class="touch-btn action-b"
+            data-touch-key="b"
+            aria-label="B Button: Run or Fireball"
+          >
+            B
+          </button>
+          <button
+            type="button"
+            class="touch-btn action-a"
+            data-touch-key="a"
+            aria-label="A Button: Jump"
+          >
+            A
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <script type="module" src="/js/platformer/main.js"></script>
+  </body>
+</html>

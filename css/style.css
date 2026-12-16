@@ -231,6 +231,72 @@ html.phone-keyboard #card.spelling-card {
   margin-right: auto;
 }
 
+#tablesquestion {
+  font-size: clamp(28px, 8vw, 54px);
+  font-weight: 700;
+  text-align: center;
+  margin: 22px auto 10px;
+  padding: 0 60px;
+  min-height: 1.3em;
+}
+
+#tablesanswer {
+  font-size: clamp(22px, 6vw, 36px);
+  min-height: 50px;
+  max-width: 240px;
+  width: 65%;
+  text-align: center;
+  margin: 5px auto 0;
+}
+
+#touchnumpad {
+  display: none;
+  box-sizing: border-box;
+}
+
+@media (pointer: coarse) and (max-width: 600px) {
+  #touchnumpad {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    margin: 10px auto;
+    width: 100%;
+    padding: 0 4px;
+  }
+}
+
+html.phone-keyboard #touchnumpad {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin: 10px auto;
+  width: 100%;
+  padding: 0 4px;
+}
+
+#touchnumpad .kbrow {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+#touchnumpad button {
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  width: clamp(56px, 22vw, 76px);
+  min-height: 46px;
+  padding: 0;
+  font-size: 22px;
+  font-weight: 700;
+  border: 1px solid black;
+  border-radius: 6px;
+  background-color: white;
+}
+
 #correctanswer {
   font-size: clamp(14px, 3vw, 18px);
   color: #b00020;
@@ -322,6 +388,94 @@ html.phone-keyboard #touchkeyboard {
 
 #playbutton span:first-child {
   font-size: 1.8em;
+}
+
+#mysterycountdown {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 2px solid #222;
+  background: #ffffff;
+  color: #222;
+  font-size: 22px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.2s ease;
+}
+
+#mysterycountdown.countdown-close {
+  background: #fff3b0;
+  border-color: #d48800;
+  color: #7a4400;
+}
+
+#mysterycountdown.countdown-zero {
+  background: #ffd700;
+  border-color: #c84c0c;
+  color: #581c00;
+}
+
+#mysterycountdown.countdown-pop {
+  animation: countdown-pop 0.35s ease;
+}
+
+@keyframes countdown-pop {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.3);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+#rewardbutton {
+  font-size: 26px;
+  font-weight: 700;
+  padding: 12px 28px;
+  margin: 4px auto 10px;
+  border: 3px solid #c84c0c;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #ffe24a 0%, #f8b800 100%);
+  color: #222;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #8a3000;
+  animation: reward-glow 1.4s ease-in-out infinite;
+}
+
+#rewardbutton:hover {
+  filter: brightness(1.06);
+}
+
+#rewardbutton:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #8a3000;
+}
+
+@keyframes reward-glow {
+  0%,
+  100% {
+    box-shadow:
+      0 4px 0 #8a3000,
+      0 0 0 0 rgba(255, 215, 0, 0.7);
+  }
+  50% {
+    box-shadow:
+      0 4px 0 #8a3000,
+      0 0 18px 6px rgba(255, 215, 0, 0.85);
+  }
 }
 
 #mathstimer {

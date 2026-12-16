@@ -1,0 +1,372 @@
+---
+layout: main
+---
+
+<h1>Times tables challenge</h1>
+<div id="card" class="spelling-card tables-card">
+  <div id="mysterycountdown" aria-live="polite" aria-label="Countdown">10</div>
+  <div id="tablesquestion" aria-live="polite"></div>
+  <input
+    id="tablesanswer"
+    value=""
+    autocomplete="off"
+    inputmode="numeric"
+    aria-label="Your answer"
+  />
+  <div id="correctanswer"></div>
+  <div id="touchnumpad" aria-label="Number pad">
+    <div class="kbrow">
+      <button type="button" data-key="1">1</button>
+      <button type="button" data-key="2">2</button>
+      <button type="button" data-key="3">3</button>
+    </div>
+    <div class="kbrow">
+      <button type="button" data-key="4">4</button>
+      <button type="button" data-key="5">5</button>
+      <button type="button" data-key="6">6</button>
+    </div>
+    <div class="kbrow">
+      <button type="button" data-key="7">7</button>
+      <button type="button" data-key="8">8</button>
+      <button type="button" data-key="9">9</button>
+    </div>
+    <div class="kbrow">
+      <button type="button" id="numpadclear">C</button>
+      <button type="button" data-key="0">0</button>
+      <button type="button" id="numpadbackspace">⌫</button>
+    </div>
+  </div>
+  <button id="checkbutton" disabled>Check</button>
+  <div id="gameresult">?</div>
+  <button type="button" id="rewardbutton" class="hidden">🎁 ?</button>
+  <button id="nextbutton" disabled>Next</button>
+  <div id="childchooser">
+    <div>
+      <input type="radio" id="joseph" name="child" value="joseph" checked />
+      <label for="joseph">Joseph</label>
+    </div>
+    <div>
+      <input type="radio" id="harriet" name="child" value="harriet" />
+      <label for="harriet">Harriet</label>
+    </div>
+  </div>
+</div>
+<script type="module">
+  import { createRewardGate } from "/js/platformer/reward.js";
+
+  const QUEUE_STORAGE_PREFIX = "wllrg_tables_queue_v1:";
+  const HARRIET_TABLES = [2, 3, 4, 5, 10];
+
+  function shuffle(array) {
+    const copy = [...array];
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+
+  function buildPoolForChild(child) {
+    const seen = new Set();
+    const pairs = [];
+    if (child === "harriet") {
+      for (const t of HARRIET_TABLES) {
+        for (let n = 2; n <= 12; n++) {
+          const lo = Math.min(t, n);
+          const hi = Math.max(t, n);
+          const key = `${lo}x${hi}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          const flip = Math.random() > 0.5;
+          pairs.push({ a: flip ? n : t, b: flip ? t : n });
+        }
+      }
+    } else {
+      for (let a = 2; a <= 12; a++) {
+        for (let b = a; b <= 12; b++) {
+          const flip = Math.random() > 0.5;
+          pairs.push({ a: flip ? b : a, b: flip ? a : b });
+        }
+      }
+    }
+    return pairs;
+  }
+
+  function buildQuestionSet(child, count) {
+    const pool = shuffle(buildPoolForChild(child));
+    const result = [];
+    for (let i = 0; i < count; i++) {
+      result.push(pool[i % pool.length]);
+    }
+    return result;
+  }
+
+  function loadQueue(child, expectedLen) {
+    if (expectedLen <= 0) return [];
+    try {
+      const raw = window.localStorage.getItem(QUEUE_STORAGE_PREFIX + child);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (
+          Array.isArray(parsed) &&
+          parsed.length === expectedLen &&
+          parsed.every(
+            (q) =>
+              q &&
+              typeof q.a === "number" &&
+              typeof q.b === "number" &&
+              q.a > 0 &&
+              q.b > 0,
+          )
+        ) {
+          return parsed;
+        }
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    const fresh = buildQuestionSet(child, expectedLen);
+    saveQueue(child, fresh);
+    return fresh;
+  }
+
+  function saveQueue(child, queue) {
+    try {
+      window.localStorage.setItem(
+        QUEUE_STORAGE_PREFIX + child,
+        JSON.stringify(queue),
+      );
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  const initialParams = new URLSearchParams(window.location.search);
+  let activeChild =
+    initialParams.get("child") === "harriet" ? "harriet" : "joseph";
+  const initialRadio = document.querySelector(
+    `input[name="child"][value="${activeChild}"]`,
+  );
+  if (initialRadio) initialRadio.checked = true;
+
+  const rewardGate = createRewardGate({
+    key: `times-tables:${activeChild}`,
+    target: 10,
+    returnUrl: `/times-tables/?child=${activeChild}`,
+    character: activeChild,
+    saveKey: activeChild,
+  });
+
+  if (rewardGate.wasReset === "all") {
+    try {
+      window.localStorage.removeItem(QUEUE_STORAGE_PREFIX + "joseph");
+      window.localStorage.removeItem(QUEUE_STORAGE_PREFIX + "harriet");
+    } catch {
+      // Ignore storage errors
+    }
+  } else if (rewardGate.wasReset === "active") {
+    try {
+      window.localStorage.removeItem(QUEUE_STORAGE_PREFIX + activeChild);
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  const tablesquestion = document.getElementById("tablesquestion");
+  const tablesanswer = document.getElementById("tablesanswer");
+  const gameresult = document.getElementById("gameresult");
+  const correctanswer = document.getElementById("correctanswer");
+  const nextbutton = document.getElementById("nextbutton");
+  const checkbutton = document.getElementById("checkbutton");
+  const chooser = document.getElementById("childchooser");
+  const touchnumpad = document.getElementById("touchnumpad");
+  const mysterycountdown = document.getElementById("mysterycountdown");
+  const rewardbutton = document.getElementById("rewardbutton");
+
+  let questionQueue = [];
+  let currentQuestion = null;
+  let questionChecked = false;
+
+  function is_phone_layout() {
+    const hasTouch =
+      "ontouchstart" in window ||
+      navigator.maxTouchPoints > 0 ||
+      navigator.msMaxTouchPoints > 0;
+    return hasTouch && window.innerWidth <= 600;
+  }
+
+  function update_keyboard_mode() {
+    const isPhone = is_phone_layout();
+    document.documentElement.classList.toggle("phone-keyboard", isPhone);
+    tablesanswer.inputMode = isPhone ? "none" : "numeric";
+  }
+  update_keyboard_mode();
+  window.addEventListener("resize", update_keyboard_mode);
+  window.addEventListener("orientationchange", update_keyboard_mode);
+
+  function insert_digit(digit) {
+    if (questionChecked || !currentQuestion) return;
+    tablesanswer.focus();
+    const start = tablesanswer.selectionStart ?? tablesanswer.value.length;
+    const end = tablesanswer.selectionEnd ?? tablesanswer.value.length;
+    tablesanswer.value =
+      tablesanswer.value.slice(0, start) +
+      digit +
+      tablesanswer.value.slice(end);
+    const pos = start + digit.length;
+    tablesanswer.setSelectionRange(pos, pos);
+    tablesanswer.dispatchEvent(new Event("input"));
+  }
+
+  touchnumpad.querySelectorAll("button[data-key]").forEach((btn) => {
+    btn.onclick = () => insert_digit(btn.dataset.key);
+  });
+
+  document.getElementById("numpadbackspace").onclick = () => {
+    if (questionChecked || !currentQuestion) return;
+    tablesanswer.focus();
+    const start = tablesanswer.selectionStart ?? tablesanswer.value.length;
+    const end = tablesanswer.selectionEnd ?? tablesanswer.value.length;
+    if (start === end && start > 0) {
+      tablesanswer.value =
+        tablesanswer.value.slice(0, start - 1) + tablesanswer.value.slice(end);
+      tablesanswer.setSelectionRange(start - 1, start - 1);
+    } else {
+      tablesanswer.value =
+        tablesanswer.value.slice(0, start) + tablesanswer.value.slice(end);
+      tablesanswer.setSelectionRange(start, start);
+    }
+    tablesanswer.dispatchEvent(new Event("input"));
+  };
+
+  document.getElementById("numpadclear").onclick = () => {
+    if (questionChecked || !currentQuestion) return;
+    tablesanswer.value = "";
+    tablesanswer.focus();
+    tablesanswer.dispatchEvent(new Event("input"));
+  };
+
+  function update_countdown_ui(animate = false) {
+    const remaining = rewardGate.getRemaining();
+    const ready = rewardGate.isReady();
+    mysterycountdown.textContent = String(remaining);
+    mysterycountdown.dataset.remaining = String(remaining);
+    mysterycountdown.classList.toggle(
+      "countdown-close",
+      remaining > 0 && remaining <= 3,
+    );
+    mysterycountdown.classList.toggle("countdown-zero", ready);
+    rewardbutton.classList.toggle("hidden", !ready);
+
+    if (animate) {
+      mysterycountdown.classList.remove("countdown-pop");
+      void mysterycountdown.offsetWidth;
+      mysterycountdown.classList.add("countdown-pop");
+    }
+  }
+
+  function show_current_question() {
+    questionChecked = false;
+    tablesanswer.value = "";
+    correctanswer.innerText = "";
+    checkbutton.disabled = true;
+    nextbutton.disabled = true;
+
+    if (questionQueue.length === 0) {
+      currentQuestion = null;
+      tablesquestion.textContent = "All done!";
+      tablesanswer.disabled = true;
+      gameresult.innerText = "✅";
+      return;
+    }
+
+    currentQuestion = questionQueue[0];
+    tablesanswer.disabled = false;
+    tablesquestion.textContent = `${currentQuestion.a} × ${currentQuestion.b} = ?`;
+    gameresult.innerText = "?";
+    tablesanswer.focus();
+  }
+
+  function init_child_session() {
+    const remaining = rewardGate.getRemaining();
+    questionQueue = loadQueue(activeChild, remaining);
+    update_countdown_ui(false);
+    show_current_question();
+  }
+
+  tablesanswer.oninput = () => {
+    checkbutton.disabled =
+      questionChecked || !currentQuestion || tablesanswer.value.trim() === "";
+  };
+
+  function check_answer() {
+    if (checkbutton.disabled || questionChecked || !currentQuestion) return;
+    questionChecked = true;
+    const raw = tablesanswer.value.trim();
+    const expected = currentQuestion.a * currentQuestion.b;
+    const isExactNumber = /^\d+$/.test(raw) && Number(raw) === expected;
+
+    if (isExactNumber) {
+      gameresult.innerText = "✅";
+      correctanswer.innerText = "";
+      questionQueue.shift();
+      rewardGate.recordSuccess();
+      saveQueue(activeChild, questionQueue);
+      update_countdown_ui(true);
+    } else {
+      gameresult.innerText = "❌";
+      correctanswer.innerText = `${currentQuestion.a} × ${currentQuestion.b} = ${expected}`;
+      // Move missed question to the back of the queue to replay at the end
+      const missed = questionQueue.shift();
+      questionQueue.push(missed);
+      saveQueue(activeChild, questionQueue);
+    }
+
+    checkbutton.disabled = true;
+    nextbutton.disabled = questionQueue.length === 0;
+  }
+
+  checkbutton.onclick = () => {
+    check_answer();
+  };
+
+  nextbutton.onclick = () => {
+    show_current_question();
+  };
+
+  tablesanswer.onkeydown = (event) => {
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    if (!checkbutton.disabled) {
+      check_answer();
+    } else if (!nextbutton.disabled) {
+      show_current_question();
+    }
+  };
+
+  rewardbutton.onclick = () => {
+    if (rewardGate.isReady()) {
+      window.location.href = rewardGate.getLaunchUrl();
+    }
+  };
+
+  chooser.onchange = () => {
+    activeChild = document.querySelector('input[name="child"]:checked').value;
+    rewardGate.switchProfile({
+      key: `times-tables:${activeChild}`,
+      returnUrl: `/times-tables/?child=${activeChild}`,
+      character: activeChild,
+      saveKey: activeChild,
+    });
+    init_child_session();
+  };
+
+  init_child_session();
+
+  window.__TABLES__ = {
+    getCurrentQuestion: () => (currentQuestion ? { ...currentQuestion } : null),
+    getQueue: () => questionQueue.map((q) => ({ ...q })),
+    getCountdown: () => rewardGate.getRemaining(),
+    isRewardReady: () => rewardGate.isReady(),
+  };
+</script>

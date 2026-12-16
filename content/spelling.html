@@ -4,6 +4,7 @@ layout: main
 
 <h1>Spelling challenge</h1>
 <div id="card" class="spelling-card">
+  <div id="mysterycountdown" aria-live="polite" aria-label="Countdown">10</div>
   <button id="playbutton"><span>🔊</span><span>Play word</span></button>
   <input id="spellanswer" value="" autocomplete="off" />
   <div id="correctanswer"></div>
@@ -44,6 +45,7 @@ layout: main
   </div>
   <button id="checkbutton" disabled>Check</button>
   <div id="gameresult">?</div>
+  <button type="button" id="rewardbutton" class="hidden">🎁 ?</button>
   <button id="nextbutton" disabled>Next</button>
   <div id="childchooser">
     <div>
@@ -56,7 +58,9 @@ layout: main
     </div>
   </div>
 </div>
-<script>
+<script type="module">
+  import { createRewardGate } from "/js/platformer/reward.js";
+
   const josephWords = [
     "because",
     "beautiful",
@@ -132,7 +136,22 @@ layout: main
     return [word, ...(HOMOPHONES[word.toLowerCase()] || [])];
   }
 
-  let words = josephWords;
+  const initialParams = new URLSearchParams(window.location.search);
+  const initialChild =
+    initialParams.get("child") === "harriet" ? "harriet" : "joseph";
+  const initialRadio = document.querySelector(
+    `input[name="child"][value="${initialChild}"]`,
+  );
+  if (initialRadio) initialRadio.checked = true;
+
+  let words = initialChild === "harriet" ? harrietWords : josephWords;
+
+  const rewardGate = createRewardGate({
+    key: `spelling:${initialChild}`,
+    target: 10,
+    returnUrl: `/spelling/?child=${initialChild}`,
+    character: initialChild,
+  });
 
   /* Draw words from a shuffled "bag" so none repeats until every word in
      the current list has been used once, then reshuffle and start again. */
@@ -151,6 +170,7 @@ layout: main
   }
 
   let currentWord = next_word();
+  let wordScored = false;
 
   const spellanswer = document.getElementById("spellanswer");
   const gameresult = document.getElementById("gameresult");
@@ -160,6 +180,35 @@ layout: main
   const playbutton = document.getElementById("playbutton");
   const chooser = document.getElementById("childchooser");
   const touchkeyboard = document.getElementById("touchkeyboard");
+  const mysterycountdown = document.getElementById("mysterycountdown");
+  const rewardbutton = document.getElementById("rewardbutton");
+
+  function update_countdown_ui(animate = false) {
+    const remaining = rewardGate.getRemaining();
+    const ready = rewardGate.isReady();
+    mysterycountdown.textContent = String(remaining);
+    mysterycountdown.dataset.remaining = String(remaining);
+    mysterycountdown.classList.toggle(
+      "countdown-close",
+      remaining > 0 && remaining <= 3,
+    );
+    mysterycountdown.classList.toggle("countdown-zero", ready);
+    rewardbutton.classList.toggle("hidden", !ready);
+
+    if (animate) {
+      mysterycountdown.classList.remove("countdown-pop");
+      void mysterycountdown.offsetWidth;
+      mysterycountdown.classList.add("countdown-pop");
+    }
+  }
+
+  rewardbutton.onclick = () => {
+    if (rewardGate.isReady()) {
+      window.location.href = rewardGate.getLaunchUrl();
+    }
+  };
+
+  update_countdown_ui(false);
 
   /* On phones, show an on-screen keyboard and stop the input from opening
      the device's native virtual keyboard. Detecting this purely via the CSS
@@ -236,15 +285,45 @@ layout: main
     window.speechSynthesis.onvoiceschanged = pickVoice;
   }
 
+  let activeUtterance = null;
+  let speakTimer = null;
+
   function speak(word) {
     if (!("speechSynthesis" in window)) return;
-    if (window.speechSynthesis.speaking) window.speechSynthesis.cancel();
-    /* Trailing space avoids the audible click some browsers make at the
-       abrupt end of the audio buffer. */
-    const utterance = new SpeechSynthesisUtterance(`${word} . . .\n\n`);
-    utterance.rate = 1.0;
-    if (preferredVoice) utterance.voice = preferredVoice;
-    window.speechSynthesis.speak(utterance);
+    const synth = window.speechSynthesis;
+    if (speakTimer !== null) {
+      clearTimeout(speakTimer);
+      speakTimer = null;
+    }
+
+    const startUtterance = () => {
+      speakTimer = null;
+      if (synth.paused) synth.resume();
+      /* Trailing space avoids the audible click some browsers make at the
+         abrupt end of the audio buffer. */
+      const utterance = new SpeechSynthesisUtterance(`${word} . . .\n\n`);
+      utterance.rate = 1.0;
+      if (preferredVoice) utterance.voice = preferredVoice;
+      utterance.onend = () => {
+        if (activeUtterance === utterance) activeUtterance = null;
+      };
+      utterance.onerror = () => {
+        if (activeUtterance === utterance) activeUtterance = null;
+      };
+      activeUtterance = utterance;
+      synth.speak(utterance);
+    };
+
+    /* Calling cancel() and speak() synchronously in the same tick wedges
+       Chrome/Safari's speechSynthesis queue (especially with remote voices),
+       stopping all subsequent speech. Wait briefly after cancel() before speaking. */
+    if (synth.speaking || synth.pending) {
+      synth.cancel();
+      speakTimer = setTimeout(startUtterance, 80);
+    } else {
+      startUtterance();
+    }
+
     spellanswer.focus();
   }
 
@@ -254,6 +333,7 @@ layout: main
 
   function gen_q() {
     currentWord = next_word();
+    wordScored = false;
     spellanswer.value = "";
     gameresult.innerText = "?";
     correctanswer.innerText = "";
@@ -277,6 +357,11 @@ layout: main
     if (correct) {
       gameresult.innerText = "✅";
       correctanswer.innerText = "";
+      if (!wordScored) {
+        wordScored = true;
+        rewardGate.recordSuccess();
+        update_countdown_ui(true);
+      }
     } else {
       gameresult.innerText = "❌";
       correctanswer.innerText = `Correct spelling: ${currentWord}`;
@@ -298,10 +383,22 @@ layout: main
   };
 
   /* Change difficulty. */
-  chooser.onclick = () => {
+  chooser.onchange = () => {
     const child = document.querySelector('input[name="child"]:checked').value;
     words = child == "joseph" ? josephWords : harrietWords;
     wordPool = [];
+    rewardGate.switchProfile({
+      key: `spelling:${child}`,
+      returnUrl: `/spelling/?child=${child}`,
+      character: child,
+    });
+    update_countdown_ui(false);
     gen_q();
+  };
+
+  window.__SPELLING__ = {
+    getCurrentWord: () => currentWord,
+    getCountdown: () => rewardGate.getRemaining(),
+    isRewardReady: () => rewardGate.isReady(),
   };
 </script>
