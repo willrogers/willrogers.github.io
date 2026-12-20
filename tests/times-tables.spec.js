@@ -15,15 +15,15 @@ test.describe("Times Tables Challenge & Shared Platformer Integration", () => {
     await page.evaluate(() => window.localStorage.clear());
     await page.reload();
 
-    // Default 10-question set for Joseph (2..12 x 2..12)
-    await expect(page.locator("#mysterycountdown")).toHaveText("10");
+    // Default 16-question set for Joseph (2..12 x 2..12)
+    await expect(page.locator("#mysterycountdown")).toHaveText("16");
     await expect(page.locator("#rewardbutton")).toBeHidden();
     const cardText = (await page.locator("#card").innerText()).toLowerCase();
     expect(cardText).not.toContain("mario");
     expect(cardText).not.toContain("platformer");
 
     const josephQueue = await page.evaluate(() => window.__TABLES__.getQueue());
-    expect(josephQueue).toHaveLength(10);
+    expect(josephQueue).toHaveLength(16);
     for (const q of josephQueue) {
       expect(q.a).toBeGreaterThanOrEqual(2);
       expect(q.a).toBeLessThanOrEqual(12);

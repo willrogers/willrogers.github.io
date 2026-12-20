@@ -55,7 +55,7 @@ export class GameEngine {
     this.worldsCleared = 0;
     this.timeLeft = 400;
     this.timeTick = 0;
-    this.checkpointReached = false;
+    this.checkpointIndex = -1;
     this.carriedForm = PLAYER_FORM.SMALL;
 
     // Optional timed unlimited-lives reward mode (launched from learning pages)
@@ -86,7 +86,7 @@ export class GameEngine {
     this._accumulator = 0;
 
     // Load World 1-1 for live title-screen background
-    this._loadLevelData(0, false);
+    this._loadLevelData(0, -1);
     this._notifyState();
   }
 
@@ -148,7 +148,7 @@ export class GameEngine {
       Math.min(index, LEVEL_BUILDERS.length - 1),
     );
     if (this.state === GAME_STATE.TITLE) {
-      this._loadLevelData(this.selectedStartWorld, false);
+      this._loadLevelData(this.selectedStartWorld, -1);
     }
   }
 
@@ -166,18 +166,23 @@ export class GameEngine {
       this.coins = savedRun.coins || 0;
       this.deaths = savedRun.deaths || 0;
       this.worldsCleared = savedRun.worldsCleared || 0;
-      this.checkpointReached = Boolean(savedRun.checkpointReached);
+      this.checkpointIndex =
+        typeof savedRun.checkpointIndex === "number"
+          ? savedRun.checkpointIndex
+          : savedRun.checkpointReached
+            ? 0
+            : -1;
       this.carriedForm = savedRun.form || PLAYER_FORM.SMALL;
-      this._loadLevelData(this.levelIndex, false, savedRun);
+      this._loadLevelData(this.levelIndex, -1, savedRun);
     } else {
       this.levelIndex = 0;
       this.score = 0;
       this.coins = 0;
       this.deaths = 0;
       this.worldsCleared = 0;
-      this.checkpointReached = false;
+      this.checkpointIndex = -1;
       this.carriedForm = PLAYER_FORM.SMALL;
-      this._loadLevelData(0, false);
+      this._loadLevelData(0, -1);
     }
 
     if (this.rewardTimeLeft <= 0) {
@@ -199,7 +204,7 @@ export class GameEngine {
       this.deaths = 0;
       this.worldsCleared = 0;
       this.carriedForm = PLAYER_FORM.SMALL;
-      this.checkpointReached = false;
+      this.checkpointIndex = -1;
       this.levelIndex = 0;
       this._beginLevelIntro(1.2);
     } else {
@@ -214,7 +219,12 @@ export class GameEngine {
       this.coins = saved.coins || 0;
       this.deaths = saved.deaths || 0;
       this.worldsCleared = saved.worldsCleared || 0;
-      this.checkpointReached = Boolean(saved.checkpointReached);
+      this.checkpointIndex =
+        typeof saved.checkpointIndex === "number"
+          ? saved.checkpointIndex
+          : saved.checkpointReached
+            ? 0
+            : -1;
       this.carriedForm = saved.form || PLAYER_FORM.SMALL;
       this._beginLevelIntro(0.9);
     }
@@ -228,14 +238,29 @@ export class GameEngine {
     return Math.max(0, Math.min(100, Math.round(ratio * 100)));
   }
 
+  _getActiveCheckpoint() {
+    if (!this.level || !Array.isArray(this.level.checkpoints)) return null;
+    if (
+      this.checkpointIndex < 0 ||
+      this.checkpointIndex >= this.level.checkpoints.length
+    ) {
+      return null;
+    }
+    return this.level.checkpoints[this.checkpointIndex];
+  }
+
   getRewardSnapshot() {
-    const fallbackTx =
-      this.checkpointReached && this.level
-        ? this.level.checkpointTx
-        : this.level
-          ? this.level.spawn.tx
-          : 3;
-    const fallbackTy = this.level ? this.level.spawn.ty : 12;
+    const activeCp = this._getActiveCheckpoint();
+    const fallbackTx = activeCp
+      ? activeCp.tx
+      : this.level
+        ? this.level.spawn.tx
+        : 3;
+    const fallbackTy = activeCp
+      ? activeCp.ty
+      : this.level
+        ? this.level.spawn.ty
+        : 12;
     const h = this.carriedForm === PLAYER_FORM.SMALL ? 14 : 28;
     const safeX = this.lastSafePos
       ? this.lastSafePos.x
@@ -259,7 +284,8 @@ export class GameEngine {
       score: this.score,
       coins: this.coins,
       deaths: this.deaths,
-      checkpointReached: this.checkpointReached,
+      checkpointIndex: this.checkpointIndex,
+      checkpointReached: this.checkpointIndex >= 0,
       worldsCleared: this.worldsCleared,
       tileDiffs,
       progressPercent: this.getProgressPercent(),
@@ -286,7 +312,7 @@ export class GameEngine {
     this.deaths = 0;
     this.worldsCleared = 0;
     this.carriedForm = PLAYER_FORM.SMALL;
-    this.checkpointReached = false;
+    this.checkpointIndex = -1;
     this.levelIndex = Math.max(
       0,
       Math.min(worldIndex, LEVEL_BUILDERS.length - 1),
@@ -299,7 +325,7 @@ export class GameEngine {
       return;
     }
     this.audio.unlock();
-    this.checkpointReached = false;
+    this.checkpointIndex = -1;
     this.carriedForm = PLAYER_FORM.SMALL;
     this._activeResumeRun = null;
     this._beginLevelIntro();
@@ -314,7 +340,7 @@ export class GameEngine {
     this.audio.stopMusic();
     this.state = GAME_STATE.TITLE;
     if (!this.rewardMode) {
-      this._loadLevelData(this.selectedStartWorld, false);
+      this._loadLevelData(this.selectedStartWorld, -1);
     }
     this._notifyState();
   }
@@ -346,13 +372,13 @@ export class GameEngine {
     this.audio.setHurry(false);
     const resumeRun = this._activeResumeRun;
     this._activeResumeRun = null;
-    this._loadLevelData(this.levelIndex, this.checkpointReached, resumeRun);
+    this._loadLevelData(this.levelIndex, this.checkpointIndex, resumeRun);
     this.state = GAME_STATE.LEVEL_INTRO;
     this.introTimer = duration;
     this._notifyState();
   }
 
-  _loadLevelData(index, useCheckpoint, resumeRun = null) {
+  _loadLevelData(index, checkpointIndex = -1, resumeRun = null) {
     this.level = loadLevel(index);
     this.tileDiffs = new Map();
 
@@ -365,10 +391,15 @@ export class GameEngine {
       }
     }
 
-    const spawnTx = useCheckpoint
-      ? this.level.checkpointTx
-      : this.level.spawn.tx;
-    const spawnTy = this.level.spawn.ty;
+    const cpList = Array.isArray(this.level.checkpoints)
+      ? this.level.checkpoints
+      : [];
+    const activeCp =
+      checkpointIndex >= 0 && checkpointIndex < cpList.length
+        ? cpList[checkpointIndex]
+        : null;
+    const spawnTx = activeCp ? activeCp.tx : this.level.spawn.tx;
+    const spawnTy = activeCp ? activeCp.ty : this.level.spawn.ty;
 
     this.player = createPlayer(spawnTx, spawnTy, this.carriedForm);
     if (resumeRun && typeof resumeRun.playerX === "number") {
@@ -384,7 +415,7 @@ export class GameEngine {
       }
     }
 
-    const protectSpawn = Boolean(useCheckpoint || resumeRun);
+    const protectSpawn = Boolean(activeCp || resumeRun);
     // Guarantee safe respawn/resume space so no enemy can immediately hit the player
     const safeMinX = this.player.x - 4 * TILE_SIZE;
     const safeMaxX = this.player.x + 9 * TILE_SIZE;
@@ -739,17 +770,22 @@ export class GameEngine {
     // Collect world coins & check lava
     this._checkPlayerTileTriggers(p);
 
-    // Checkpoint check
-    if (!this.checkpointReached && p.x >= this.level.checkpointTx * TILE_SIZE) {
-      this.checkpointReached = true;
-      this.audio.powerupAppear();
-      this.popups.push(
-        createScorePopup(
-          this.level.checkpointTx * TILE_SIZE - 16,
-          10 * TILE_SIZE,
-          "CHECKPOINT!",
-        ),
-      );
+    // Checkpoint check (supports multiple checkpoints per world)
+    const cps = this.level.checkpoints || [];
+    for (let i = this.checkpointIndex + 1; i < cps.length; i++) {
+      const cp = cps[i];
+      if (p.x >= cp.tx * TILE_SIZE) {
+        this.checkpointIndex = i;
+        this.audio.powerupAppear();
+        this.popups.push(
+          createScorePopup(
+            cp.tx * TILE_SIZE - 16,
+            (cp.ty - 2) * TILE_SIZE,
+            "CHECKPOINT!",
+          ),
+        );
+        this._emitProgressSave();
+      }
     }
 
     // Flagpole check
@@ -1540,7 +1576,7 @@ export class GameEngine {
       } else {
         fs.timer -= dt;
         if (fs.timer <= 0) {
-          this.checkpointReached = false;
+          this.checkpointIndex = -1;
           if (this.levelIndex + 1 < LEVEL_BUILDERS.length) {
             this.levelIndex += 1;
             this.lastSafePos = null;
@@ -2022,22 +2058,26 @@ export class GameEngine {
   }
 
   _renderCheckpointFlag(ctx, camX) {
-    if (!this.level || !this.level.checkpointTx) return;
-    const x = Math.round(this.level.checkpointTx * TILE_SIZE - camX + 6);
-    if (x < -16 || x > this.viewWidth + 16) return;
-    const baseY = 13 * TILE_SIZE;
-    // Pole
-    ctx.fillStyle = "#000000";
-    ctx.fillRect(x, baseY - 26, 4, 26);
-    ctx.fillStyle = "#e8e8e8";
-    ctx.fillRect(x + 1, baseY - 25, 2, 25);
-    // Pennant (red until passed, bright green once checkpoint reached)
-    ctx.fillStyle = "#000000";
-    ctx.fillRect(x + 3, baseY - 25, 11, 9);
-    ctx.fillStyle = this.checkpointReached ? "#40e050" : "#e52521";
-    ctx.fillRect(x + 4, baseY - 24, 9, 7);
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(x + 6, baseY - 22, 3, 3);
+    if (!this.level || !Array.isArray(this.level.checkpoints)) return;
+    for (let i = 0; i < this.level.checkpoints.length; i++) {
+      const cp = this.level.checkpoints[i];
+      const x = Math.round(cp.tx * TILE_SIZE - camX + 6);
+      if (x < -16 || x > this.viewWidth + 16) continue;
+      const baseY = (cp.ty + 1) * TILE_SIZE;
+      const reached = i <= this.checkpointIndex;
+      // Pole
+      ctx.fillStyle = "#000000";
+      ctx.fillRect(x, baseY - 26, 4, 26);
+      ctx.fillStyle = "#e8e8e8";
+      ctx.fillRect(x + 1, baseY - 25, 2, 25);
+      // Pennant (red until passed, bright green once checkpoint reached)
+      ctx.fillStyle = "#000000";
+      ctx.fillRect(x + 3, baseY - 25, 11, 9);
+      ctx.fillStyle = reached ? "#40e050" : "#e52521";
+      ctx.fillRect(x + 4, baseY - 24, 9, 7);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(x + 6, baseY - 22, 3, 3);
+    }
   }
 
   _renderFlagPennant(ctx, camX) {
@@ -2305,7 +2345,14 @@ export class GameEngine {
   }
 
   getDebugState() {
-    const checkpointX = this.level ? this.level.checkpointTx * TILE_SIZE : null;
+    const checkpoints =
+      this.level && Array.isArray(this.level.checkpoints)
+        ? this.level.checkpoints.map((cp) => ({
+            x: cp.tx * TILE_SIZE,
+            y: cp.ty * TILE_SIZE,
+          }))
+        : [];
+    const checkpointX = checkpoints.length > 0 ? checkpoints[0].x : null;
     const enemies = this.enemies
       .filter((e) => e.alive)
       .map((e) => ({ type: e.type, x: e.x, y: e.y }));
@@ -2323,8 +2370,10 @@ export class GameEngine {
       progressPercent: this.getProgressPercent(),
       timeLeft: this.timeLeft,
       muted: this.audio.muted,
-      checkpointReached: this.checkpointReached,
+      checkpointIndex: this.checkpointIndex,
+      checkpointReached: this.checkpointIndex >= 0,
       checkpointX,
+      checkpoints,
       cameraX: this.cameraX,
       viewWidth: this.viewWidth,
       fireballCount: this.fireballs.length,

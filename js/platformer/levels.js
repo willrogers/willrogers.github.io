@@ -135,19 +135,25 @@ function buildWorld11() {
   addFlagpole(grid, flagX);
 
   const enemies = [
-    { type: "goomba", tx: 22, ty: 12 },
-    { type: "goomba", tx: 34, ty: 12 },
-    { type: "goomba", tx: 42, ty: 12 },
-    { type: "goomba", tx: 52, ty: 12 },
+    { type: "goomba", tx: 21, ty: 12 },
+    { type: "goomba", tx: 41, ty: 12 },
+    { type: "goomba", tx: 51, ty: 12 },
     { type: "piranha", tx: 56, ty: 9 },
-    { type: "goomba", tx: 78, ty: 4 },
-    // Plenty of safe room after checkpointTx: 88
+    { type: "goomba", tx: 79, ty: 4 },
+    // Plenty of safe room around checkpoints 31, 69, 90, 143
     { type: "goomba", tx: 100, ty: 12 },
     { type: "koopa", tx: 108, ty: 11 },
     { type: "goomba", tx: 117, ty: 12 },
     { type: "goomba", tx: 126, ty: 12 },
-    { type: "koopa", tx: 147, ty: 11 },
-    { type: "goomba", tx: 159, ty: 12 },
+    { type: "koopa", tx: 153, ty: 11 },
+    { type: "goomba", tx: 161, ty: 12 },
+  ];
+
+  const checkpoints = [
+    { tx: 31, ty: 12 },
+    { tx: 69, ty: 12 },
+    { tx: 90, ty: 12 },
+    { tx: 143, ty: 12 },
   ];
 
   return {
@@ -158,7 +164,8 @@ function buildWorld11() {
     width,
     grid,
     spawn: { tx: 3, ty: 12 },
-    checkpointTx: 88,
+    checkpoints,
+    checkpointTx: checkpoints[0].tx,
     flagX,
     castleX: flagX + 4,
     timeLimit: 400,
@@ -207,9 +214,9 @@ function buildWorld12() {
   setTile(grid, 47, 10, TILE.Q_POWERUP);
 
   // First pit + pipe gauntlet
-  addPipe(grid, 61, 3);
-  addPipe(grid, 68, 4);
-  setTile(grid, 65, 8, TILE.Q_COIN);
+  addPipe(grid, 63, 3);
+  addPipe(grid, 70, 4);
+  setTile(grid, 67, 8, TILE.Q_COIN);
 
   // Chasm with moving platforms (x = 74..86)
   addCoinsRow(grid, 76, 7, 8);
@@ -242,10 +249,10 @@ function buildWorld12() {
 
   const enemies = [
     { type: "goomba", tx: 17, ty: 12 },
-    { type: "koopa", tx: 31, ty: 11 },
-    { type: "goomba", tx: 47, ty: 12 },
-    { type: "piranha", tx: 68, ty: 9 },
-    // Bowling alley well ahead of checkpointTx: 87
+    { type: "koopa", tx: 29, ty: 11 },
+    { type: "goomba", tx: 49, ty: 12 },
+    { type: "piranha", tx: 70, ty: 9 },
+    // Bowling alley well ahead of checkpoint at tx: 87
     { type: "koopa", tx: 99, ty: 11 },
     { type: "goomba", tx: 106, ty: 12 },
     { type: "goomba", tx: 110, ty: 12 },
@@ -253,6 +260,13 @@ function buildWorld12() {
     { type: "piranha", tx: 146, ty: 10 },
     { type: "goomba", tx: 161, ty: 12 },
     { type: "koopa", tx: 167, ty: 11 },
+  ];
+
+  const checkpoints = [
+    { tx: 39, ty: 12 },
+    { tx: 60, ty: 12 },
+    { tx: 87, ty: 12 },
+    { tx: 135, ty: 12 },
   ];
 
   const platforms = [
@@ -302,7 +316,8 @@ function buildWorld12() {
     width,
     grid,
     spawn: { tx: 2, ty: 12 },
-    checkpointTx: 87,
+    checkpoints,
+    checkpointTx: checkpoints[0].tx,
     flagX,
     castleX: flagX + 4,
     timeLimit: 400,
@@ -360,8 +375,8 @@ function buildWorld13() {
 
   // Fortress stone approach
   addGround(grid, 146, 158);
-  addPipe(grid, 151, 3);
-  setTile(grid, 155, 9, TILE.Q_POWERUP);
+  setTile(grid, 150, 9, TILE.Q_POWERUP);
+  addPipe(grid, 156, 3);
 
   // Final twin bridge jump
   fillRect(grid, 161, 10, 8, 1, TILE.BRIDGE);
@@ -377,17 +392,23 @@ function buildWorld13() {
 
   const enemies = [
     { type: "goomba", tx: 25, ty: 10 },
-    { type: "koopa", tx: 39, ty: 7, red: true },
-    { type: "piranha", tx: 51, ty: 9 },
+    { type: "koopa", tx: 36, ty: 7, red: true },
     { type: "paratroopa", tx: 65, ty: 6 },
-    // Well clear of checkpointTx: 80
+    // Well clear of checkpoints 47, 80, 117, 147
     { type: "goomba", tx: 91, ty: 12 },
     { type: "piranha", tx: 94, ty: 10 },
-    { type: "paratroopa", tx: 107, ty: 8 },
-    { type: "koopa", tx: 121, ty: 6, red: true },
-    { type: "piranha", tx: 151, ty: 10 },
+    { type: "paratroopa", tx: 106, ty: 8 },
+    { type: "koopa", tx: 126, ty: 6, red: true },
+    { type: "piranha", tx: 156, ty: 10 },
     { type: "goomba", tx: 164, ty: 9 },
     { type: "paratroopa", tx: 172, ty: 10 },
+  ];
+
+  const checkpoints = [
+    { tx: 47, ty: 10 },
+    { tx: 80, ty: 12 },
+    { tx: 117, ty: 7 },
+    { tx: 147, ty: 12 },
   ];
 
   const platforms = [
@@ -437,7 +458,8 @@ function buildWorld13() {
     width,
     grid,
     spawn: { tx: 3, ty: 12 },
-    checkpointTx: 80,
+    checkpoints,
+    checkpointTx: checkpoints[0].tx,
     flagX,
     castleX: flagX + 4,
     timeLimit: 400,

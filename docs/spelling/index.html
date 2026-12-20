@@ -73,7 +73,7 @@
         
 <h1>Spelling challenge</h1>
 <div id="card" class="spelling-card">
-  <div id="mysterycountdown" aria-live="polite" aria-label="Countdown">10</div>
+  <div id="mysterycountdown" aria-live="polite" aria-label="Countdown">8</div>
   <button id="playbutton"><span>🔊</span><span>Play word</span></button>
   <input id="spellanswer" value="" autocomplete="off" />
   <div id="correctanswer"></div>
@@ -216,9 +216,11 @@
 
   let words = initialChild === "harriet" ? harrietWords : josephWords;
 
+  const targetForChild = (child) => (child === "harriet" ? 5 : 8);
+
   const rewardGate = createRewardGate({
     key: `spelling:${initialChild}`,
-    target: 10,
+    target: targetForChild(initialChild),
     returnUrl: `/spelling/?child=${initialChild}`,
     character: initialChild,
   });
@@ -461,6 +463,7 @@
       key: `spelling:${child}`,
       returnUrl: `/spelling/?child=${child}`,
       character: child,
+      target: targetForChild(child),
     });
     update_countdown_ui(false);
     gen_q();

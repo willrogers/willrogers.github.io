@@ -234,14 +234,16 @@ test.describe("2D Platformer", () => {
 
       const state = await page.evaluate(() => window.__PLATFORMER__.getState());
       expect(state.lives).toBe(5);
-      expect(state.checkpointX).toBeGreaterThan(0);
+      expect(state.checkpoints.length).toBe(4);
 
-      for (const enemy of state.enemies) {
-        const distFromCheckpoint = Math.abs(enemy.x - state.checkpointX);
-        expect(
-          distFromCheckpoint,
-          `World ${state.world} ${enemy.type} too close to checkpoint`,
-        ).toBeGreaterThanOrEqual(144);
+      for (const cp of state.checkpoints) {
+        for (const enemy of state.enemies) {
+          const distFromCheckpoint = Math.abs(enemy.x - cp.x);
+          expect(
+            distFromCheckpoint,
+            `World ${state.world} ${enemy.type} too close to checkpoint at x=${cp.x}`,
+          ).toBeGreaterThanOrEqual(144);
+        }
       }
     }
   });

@@ -2,7 +2,7 @@ const STORAGE_PREFIX = "wllrg_platformer_reward_v1:";
 const SAVED_RUN_PREFIX = "wllrg_platformer_saved_run_v1:";
 
 export const DEFAULT_TARGET_COUNT = 10;
-export const DEFAULT_REWARD_SECONDS = 60;
+export const DEFAULT_REWARD_SECONDS = 120;
 
 function parsePositiveInt(raw, fallback) {
   if (raw === null || raw === undefined || raw === "") return fallback;
@@ -138,7 +138,8 @@ export function createRewardGate({
   search = typeof window !== "undefined" ? window.location.search : "",
 }) {
   const params = new URLSearchParams(search);
-  const effectiveTarget = parsePositiveInt(params.get("target"), target);
+  const explicitTarget = parsePositiveInt(params.get("target"), null);
+  let activeTarget = explicitTarget ?? target;
   const effectiveDuration = parsePositiveInt(
     params.get("duration"),
     durationSeconds,
@@ -157,7 +158,7 @@ export function createRewardGate({
     stripResetFromAddressBar();
   } else if (resetMode === "active") {
     const fresh = defaultRecord(
-      effectiveTarget,
+      activeTarget,
       effectiveDuration,
       activeReturnUrl,
       activeCharacter,
@@ -172,18 +173,18 @@ export function createRewardGate({
     let rec = readStorage(activeKey);
     if (!rec || typeof rec !== "object") {
       rec = defaultRecord(
-        effectiveTarget,
+        activeTarget,
         effectiveDuration,
         activeReturnUrl,
         activeCharacter,
         activeSaveKey,
       );
     } else {
-      if (rec.target !== effectiveTarget) {
-        rec.target = effectiveTarget;
+      if (rec.target !== activeTarget) {
+        rec.target = activeTarget;
         rec.remainingWords = Math.min(
           Math.max(0, Number(rec.remainingWords) || 0),
-          effectiveTarget,
+          activeTarget,
         );
       }
       rec.durationSeconds = effectiveDuration;
@@ -191,7 +192,7 @@ export function createRewardGate({
       rec.character = activeCharacter;
       if (activeSaveKey) rec.saveKey = activeSaveKey;
       if (typeof rec.remainingWords !== "number" || rec.remainingWords < 0) {
-        rec.remainingWords = effectiveTarget;
+        rec.remainingWords = activeTarget;
       }
     }
     writeStorage(activeKey, rec);
@@ -260,7 +261,7 @@ export function createRewardGate({
 
     resetSession() {
       const fresh = defaultRecord(
-        effectiveTarget,
+        activeTarget,
         effectiveDuration,
         activeReturnUrl,
         activeCharacter,
@@ -276,11 +277,15 @@ export function createRewardGate({
       returnUrl: nextReturnUrl,
       character: nextCharacter,
       saveKey: nextSaveKey,
+      target: nextTarget,
     }) {
       activeKey = nextKey;
       activeReturnUrl = appendForwardedParams(nextReturnUrl, params);
       if (nextCharacter) activeCharacter = nextCharacter;
       if (nextSaveKey !== undefined) activeSaveKey = nextSaveKey;
+      if (explicitTarget === null && typeof nextTarget === "number") {
+        activeTarget = nextTarget;
+      }
       return loadAndSync();
     },
   };
