@@ -468,7 +468,342 @@ function buildWorld13() {
   };
 }
 
-export const LEVEL_BUILDERS = [buildWorld11, buildWorld12, buildWorld13];
+function buildWorld21() {
+  const width = 202;
+  const grid = createGrid(width);
+
+  // Oxford college quads + sparkling River Cherwell & Isis crossings
+  addGround(grid, 0, 40);
+  fillRect(grid, 40, 14, 30, 1, TILE.LAVA); // River Cherwell (water in oxford theme)
+  addGround(grid, 70, 112);
+  fillRect(grid, 112, 14, 36, 1, TILE.LAVA); // River Isis (water in oxford theme)
+  addGround(grid, 148, width);
+
+  // Opening college quad
+  setTile(grid, 13, 9, TILE.Q_COIN);
+  setTile(grid, 14, 9, TILE.Q_POWERUP);
+  setTile(grid, 15, 9, TILE.Q_COIN);
+  fillRect(grid, 19, 9, 4, 1, TILE.BRICK);
+  addCoinsRow(grid, 19, 8, 4);
+  addPipe(grid, 28, 2);
+
+  // River Cherwell punting bridges
+  fillRect(grid, 42, 11, 11, 1, TILE.BRIDGE);
+  addCoinsRow(grid, 44, 9, 6);
+  fillRect(grid, 56, 10, 11, 1, TILE.BRIDGE);
+  setTile(grid, 60, 6, TILE.Q_COIN);
+  setTile(grid, 61, 6, TILE.Q_POWERUP);
+
+  // Radcliffe Quad & cloister arches
+  setTile(grid, 75, 9, TILE.Q_POWERUP);
+  fillRect(grid, 80, 9, 5, 1, TILE.BRICK);
+  setTile(grid, 82, 9, TILE.BRICK_MULTI_COIN);
+  fillRect(grid, 87, 6, 6, 1, TILE.BRICK);
+  addCoinsRow(grid, 88, 5, 4);
+  setTile(grid, 93, 9, TILE.Q_STAR);
+  addPipe(grid, 98, 3);
+  setTile(grid, 103, 8, TILE.HIDDEN_1UP);
+
+  // River Isis bridges + gentle punting moving platform
+  fillRect(grid, 115, 10, 10, 1, TILE.BRIDGE);
+  addCoinsRow(grid, 117, 8, 5);
+  fillRect(grid, 136, 10, 9, 1, TILE.BRIDGE);
+  addCoinsRow(grid, 138, 8, 5);
+
+  // Magdalen approach & staircase
+  setTile(grid, 153, 9, TILE.Q_POWERUP);
+  fillRect(grid, 157, 9, 5, 1, TILE.BRICK);
+  setTile(grid, 159, 9, TILE.Q_COIN);
+  addPipe(grid, 165, 3);
+  addStairs(grid, 173, 8, true);
+  fillRect(grid, 181, 5, 1, 8, TILE.HARD);
+
+  const flagX = 188;
+  addFlagpole(grid, flagX);
+
+  const enemies = [
+    { type: "goomba", tx: 22, ty: 12 },
+    { type: "goomba", tx: 47, ty: 10 },
+    { type: "koopa", tx: 61, ty: 8, red: true },
+    { type: "goomba", tx: 83, ty: 12 },
+    { type: "goomba", tx: 92, ty: 12 },
+    { type: "koopa", tx: 119, ty: 8, red: true },
+    { type: "paratroopa", tx: 139, ty: 8 },
+    { type: "goomba", tx: 161, ty: 12 },
+  ];
+
+  const checkpoints = [
+    { tx: 34, ty: 12 },
+    { tx: 72, ty: 12 },
+    { tx: 108, ty: 12 },
+    { tx: 150, ty: 12 },
+  ];
+
+  const platforms = [
+    {
+      x: 128 * TILE_SIZE,
+      y: 10 * TILE_SIZE,
+      width: 64,
+      axis: "x",
+      range: 34,
+      speed: 1.2,
+      phase: 0,
+    },
+  ];
+
+  return {
+    id: "2-1",
+    name: "OXFORD",
+    theme: "oxford",
+    music: "city",
+    width,
+    grid,
+    spawn: { tx: 3, ty: 12 },
+    checkpoints,
+    checkpointTx: checkpoints[0].tx,
+    flagX,
+    castleX: flagX + 4,
+    timeLimit: 400,
+    enemies,
+    platforms,
+  };
+}
+
+function buildWorld22() {
+  const width = 202;
+  const grid = createGrid(width);
+
+  // Westminster Embankment, Thames crimson bridges, South Bank & Tower Bridge span
+  addGround(grid, 0, 42);
+  fillRect(grid, 42, 14, 32, 1, TILE.LAVA); // River Thames (water in london theme)
+  addGround(grid, 74, 116);
+  fillRect(grid, 116, 14, 32, 1, TILE.LAVA); // Tower Bridge Thames span
+  addGround(grid, 148, width);
+
+  // Westminster red-brick terraces
+  setTile(grid, 11, 9, TILE.Q_COIN);
+  setTile(grid, 12, 9, TILE.Q_POWERUP);
+  fillRect(grid, 16, 9, 6, 1, TILE.BRICK);
+  addCoinsRow(grid, 17, 8, 4);
+  addPipe(grid, 26, 3);
+
+  // Thames bridges
+  fillRect(grid, 44, 11, 11, 1, TILE.BRIDGE);
+  addCoinsRow(grid, 46, 9, 6);
+  fillRect(grid, 58, 9, 11, 1, TILE.BRIDGE);
+  setTile(grid, 62, 5, TILE.Q_POWERUP);
+  setTile(grid, 64, 5, TILE.Q_COIN);
+
+  // South Bank double-deck brick street & Underground-style pipes
+  setTile(grid, 79, 9, TILE.Q_POWERUP);
+  fillRect(grid, 84, 9, 8, 1, TILE.BRICK);
+  setTile(grid, 88, 9, TILE.BRICK_MULTI_COIN);
+  fillRect(grid, 86, 5, 6, 1, TILE.BRICK);
+  addCoinsRow(grid, 87, 4, 4);
+  addPipe(grid, 96, 2);
+  addPipe(grid, 104, 3);
+
+  // Tower Bridge central pier + moving spans
+  fillRect(grid, 128, 10, 8, 1, TILE.BRIDGE);
+  setTile(grid, 132, 6, TILE.Q_1UP);
+  addCoinsRow(grid, 129, 8, 6);
+
+  // Westminster Palace grand approach
+  setTile(grid, 153, 9, TILE.Q_POWERUP);
+  setTile(grid, 156, 9, TILE.Q_STAR);
+  fillRect(grid, 160, 9, 5, 1, TILE.BRICK);
+  addCoinsRow(grid, 160, 8, 5);
+  addStairs(grid, 173, 8, true);
+  fillRect(grid, 181, 5, 1, 8, TILE.HARD);
+
+  const flagX = 188;
+  addFlagpole(grid, flagX);
+
+  const enemies = [
+    { type: "goomba", tx: 21, ty: 12 },
+    { type: "goomba", tx: 48, ty: 10 },
+    { type: "koopa", tx: 63, ty: 7, red: true },
+    { type: "goomba", tx: 87, ty: 12 },
+    { type: "goomba", tx: 91, ty: 12 },
+    { type: "piranha", tx: 104, ty: 10 },
+    { type: "paratroopa", tx: 132, ty: 8 },
+    { type: "goomba", tx: 161, ty: 12 },
+    { type: "koopa", tx: 167, ty: 11 },
+  ];
+
+  const checkpoints = [
+    { tx: 36, ty: 12 },
+    { tx: 76, ty: 12 },
+    { tx: 114, ty: 12 },
+    { tx: 150, ty: 12 },
+  ];
+
+  const platforms = [
+    {
+      x: 119 * TILE_SIZE,
+      y: 11 * TILE_SIZE,
+      width: 64,
+      axis: "x",
+      range: 32,
+      speed: 1.3,
+      phase: 0,
+    },
+    {
+      x: 140 * TILE_SIZE,
+      y: 10 * TILE_SIZE,
+      width: 64,
+      axis: "y",
+      range: 26,
+      speed: 1.4,
+      phase: 1.1,
+    },
+  ];
+
+  return {
+    id: "2-2",
+    name: "LONDON",
+    theme: "london",
+    music: "city",
+    width,
+    grid,
+    spawn: { tx: 3, ty: 12 },
+    checkpoints,
+    checkpointTx: checkpoints[0].tx,
+    flagX,
+    castleX: flagX + 4,
+    timeLimit: 400,
+    enemies,
+    platforms,
+  };
+}
+
+function buildWorld23() {
+  const width = 204;
+  const grid = createGrid(width);
+
+  // Left Bank, Seine bridges, Île de la Cité, Champ de Mars & Champs-Élysées
+  addGround(grid, 0, 24);
+  fillRect(grid, 24, 14, 50, 1, TILE.LAVA); // River Seine (water in paris theme)
+  addGround(grid, 74, 104);
+  fillRect(grid, 104, 14, 44, 1, TILE.LAVA); // Seine wide crossing
+  addGround(grid, 148, width);
+
+  // Left Bank boulevard
+  setTile(grid, 10, 9, TILE.Q_POWERUP);
+  setTile(grid, 12, 9, TILE.Q_COIN);
+  fillRect(grid, 15, 9, 5, 1, TILE.BRICK);
+  addCoinsRow(grid, 15, 8, 5);
+
+  // Pont Neuf & Seine bridges
+  fillRect(grid, 26, 11, 10, 1, TILE.BRIDGE);
+  addCoinsRow(grid, 28, 9, 5);
+  fillRect(grid, 39, 9, 13, 1, TILE.BRIDGE);
+  setTile(grid, 45, 5, TILE.Q_POWERUP);
+  setTile(grid, 47, 5, TILE.Q_COIN);
+  fillRect(grid, 55, 10, 11, 1, TILE.BRIDGE);
+  addCoinsRow(grid, 57, 8, 6);
+
+  // Île de la Cité
+  setTile(grid, 79, 9, TILE.Q_POWERUP);
+  setTile(grid, 85, 9, TILE.Q_STAR);
+  fillRect(grid, 88, 9, 6, 1, TILE.BRICK);
+  setTile(grid, 91, 9, TILE.BRICK_MULTI_COIN);
+  addPipe(grid, 98, 3);
+
+  // Champ de Mars skyway bridges & moving platforms
+  fillRect(grid, 106, 10, 9, 1, TILE.BRIDGE);
+  addCoinsRow(grid, 107, 8, 5);
+  fillRect(grid, 117, 8, 12, 1, TILE.BRIDGE);
+  setTile(grid, 122, 4, TILE.Q_POWERUP);
+  setTile(grid, 124, 4, TILE.Q_1UP);
+  addCoinsRow(grid, 132, 6, 5);
+  addCoinsRow(grid, 140, 7, 5);
+
+  // Champs-Élysées grand finale
+  setTile(grid, 153, 9, TILE.Q_POWERUP);
+  fillRect(grid, 158, 9, 6, 1, TILE.BRICK);
+  setTile(grid, 160, 9, TILE.Q_COIN);
+  setTile(grid, 162, 9, TILE.Q_COIN);
+  addStairs(grid, 175, 8, true);
+  fillRect(grid, 183, 5, 1, 8, TILE.HARD);
+
+  const flagX = 190;
+  addFlagpole(grid, flagX);
+
+  const enemies = [
+    { type: "goomba", tx: 18, ty: 12 },
+    { type: "koopa", tx: 31, ty: 9, red: true },
+    { type: "paratroopa", tx: 58, ty: 8 },
+    { type: "goomba", tx: 88, ty: 12 },
+    { type: "koopa", tx: 94, ty: 11 },
+    { type: "paratroopa", tx: 108, ty: 8 },
+    { type: "goomba", tx: 161, ty: 12 },
+    { type: "koopa", tx: 168, ty: 11, red: true },
+  ];
+
+  const checkpoints = [
+    { tx: 42, ty: 8 },
+    { tx: 76, ty: 12 },
+    { tx: 118, ty: 7 },
+    { tx: 150, ty: 12 },
+  ];
+
+  const platforms = [
+    {
+      x: 68 * TILE_SIZE,
+      y: 10 * TILE_SIZE,
+      width: 64,
+      axis: "x",
+      range: 28,
+      speed: 1.3,
+      phase: 0,
+    },
+    {
+      x: 132 * TILE_SIZE,
+      y: 9 * TILE_SIZE,
+      width: 64,
+      axis: "y",
+      range: 28,
+      speed: 1.4,
+      phase: 0.4,
+    },
+    {
+      x: 140 * TILE_SIZE,
+      y: 9 * TILE_SIZE,
+      width: 64,
+      axis: "x",
+      range: 34,
+      speed: 1.4,
+      phase: 1.5,
+    },
+  ];
+
+  return {
+    id: "2-3",
+    name: "PARIS",
+    theme: "paris",
+    music: "fortress",
+    width,
+    grid,
+    spawn: { tx: 3, ty: 12 },
+    checkpoints,
+    checkpointTx: checkpoints[0].tx,
+    flagX,
+    castleX: flagX + 4,
+    timeLimit: 400,
+    enemies,
+    platforms,
+  };
+}
+
+export const LEVEL_BUILDERS = [
+  buildWorld11,
+  buildWorld12,
+  buildWorld13,
+  buildWorld21,
+  buildWorld22,
+  buildWorld23,
+];
 
 export function loadLevel(index) {
   const safeIndex = Math.max(0, Math.min(index, LEVEL_BUILDERS.length - 1));

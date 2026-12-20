@@ -226,13 +226,15 @@ test.describe("2D Platformer", () => {
   test("keeps all world checkpoints safely clear of nearby enemies", async ({
     page,
   }) => {
-    for (const worldIndex of [0, 1, 2]) {
+    const expectedIds = ["1-1", "1-2", "1-3", "2-1", "2-2", "2-3"];
+    for (let worldIndex = 0; worldIndex < expectedIds.length; worldIndex++) {
       await page.goto("/platformer/");
       await page.locator(`.world-btn[data-world="${worldIndex}"]`).click();
       await page.locator("#btn-start").click();
       await waitForPlaying(page);
 
       const state = await page.evaluate(() => window.__PLATFORMER__.getState());
+      expect(state.world).toBe(expectedIds[worldIndex]);
       expect(state.lives).toBe(5);
       expect(state.checkpoints.length).toBe(4);
 

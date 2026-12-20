@@ -78,6 +78,106 @@ export const THEMES = {
     castleMain: "#787888",
     castleLight: "#c4c4d4",
     castleDark: "#282834",
+    hazardType: "lava",
+  },
+  oxford: {
+    skyTop: "#4a84e8",
+    skyBottom: "#9cc4ff",
+    groundMain: "#c9a462",
+    groundLight: "#f4dfa8",
+    groundDark: "#6a4e26",
+    brickMain: "#b89150",
+    brickLight: "#ebd294",
+    brickMortar: "#4e391b",
+    hardMain: "#c4a878",
+    hardLight: "#f4e6c4",
+    hardDark: "#584426",
+    pipeMain: "#2e7d32",
+    pipeLight: "#7cd068",
+    pipeDark: "#144818",
+    hillMain: "#5e8c58",
+    hillDark: "#3a6638",
+    hillLight: "#8ec07a",
+    bushMain: "#2e8b3c",
+    bushLight: "#6cd064",
+    cloudMain: "#ffffff",
+    cloudShadow: "#c8dcf8",
+    castleMain: "#d4b478",
+    castleLight: "#f6e6b8",
+    castleDark: "#6a5028",
+    hazardType: "water",
+    waterMain: "#1c68c8",
+    waterWave: "#5cb0ff",
+    waterSparkle: "#e4f4ff",
+    bridgeMain: "#9c6228",
+    bridgeLight: "#d89c54",
+    bridgeDark: "#4a2a0e",
+  },
+  london: {
+    skyTop: "#283e6e",
+    skyBottom: "#7b98c8",
+    groundMain: "#687484",
+    groundLight: "#b4c0d0",
+    groundDark: "#2c3440",
+    brickMain: "#b8362a",
+    brickLight: "#ea7c6a",
+    brickMortar: "#3c120e",
+    hardMain: "#7c8898",
+    hardLight: "#c8d4e4",
+    hardDark: "#303844",
+    pipeMain: "#1c6a58",
+    pipeLight: "#58c4a4",
+    pipeDark: "#0c3a30",
+    hillMain: "#384c6c",
+    hillDark: "#24324a",
+    hillLight: "#587098",
+    bushMain: "#2a6048",
+    bushLight: "#509870",
+    cloudMain: "#dce4f4",
+    cloudShadow: "#96a8c8",
+    castleMain: "#8a929e",
+    castleLight: "#d0d8e4",
+    castleDark: "#363c48",
+    hazardType: "water",
+    waterMain: "#163e78",
+    waterWave: "#3c78b8",
+    waterSparkle: "#b8dcff",
+    bridgeMain: "#b82420",
+    bridgeLight: "#f46858",
+    bridgeDark: "#540c0a",
+  },
+  paris: {
+    skyTop: "#261f54",
+    skyBottom: "#ea946c",
+    groundMain: "#d4c2a2",
+    groundLight: "#f8eed6",
+    groundDark: "#6c5c44",
+    brickMain: "#526688",
+    brickLight: "#9ab0d4",
+    brickMortar: "#243044",
+    hardMain: "#c8b89c",
+    hardLight: "#f4ead4",
+    hardDark: "#5c4e3c",
+    pipeMain: "#1e6e5c",
+    pipeLight: "#68c8aa",
+    pipeDark: "#0e3c32",
+    hillMain: "#4c3c6c",
+    hillDark: "#2e2248",
+    hillLight: "#785a8c",
+    bushMain: "#2e6b4c",
+    bushLight: "#62a878",
+    cloudMain: "#ffd0b4",
+    cloudShadow: "#d4847c",
+    castleMain: "#dccca8",
+    castleLight: "#fff4dc",
+    castleDark: "#6c5c44",
+    hazardType: "water",
+    waterMain: "#203a78",
+    waterWave: "#5c88d8",
+    waterSparkle: "#ffe880",
+    bridgeMain: "#686258",
+    bridgeLight: "#c8b890",
+    bridgeDark: "#2c2822",
   },
 };
 
@@ -1642,23 +1742,40 @@ export class SpriteAtlas {
     });
 
     const bridge = makeCanvas(16, 16, (ctx) => {
-      ctx.fillStyle = "#581c00";
+      const dark = pal.bridgeDark || "#581c00";
+      const main = pal.bridgeMain || "#c84818";
+      const light = pal.bridgeLight || "#f89848";
+      ctx.fillStyle = dark;
       ctx.fillRect(0, 0, 16, 10);
-      ctx.fillStyle = "#c84818";
+      ctx.fillStyle = main;
       ctx.fillRect(0, 1, 16, 7);
-      ctx.fillStyle = "#f89848";
+      ctx.fillStyle = light;
       ctx.fillRect(0, 1, 16, 2);
-      ctx.fillStyle = "#381000";
+      ctx.fillStyle = "#221008";
       ctx.fillRect(7, 1, 1, 8);
       ctx.fillRect(15, 1, 1, 8);
       // Support posts
-      ctx.fillStyle = "#782808";
+      ctx.fillStyle = dark;
       ctx.fillRect(2, 9, 3, 7);
       ctx.fillRect(11, 9, 3, 7);
     });
 
     const lavaFrames = [0, 1].map((frame) =>
       makeCanvas(16, 16, (ctx) => {
+        if (pal.hazardType === "water") {
+          ctx.fillStyle = pal.waterMain || "#1c68c8";
+          ctx.fillRect(0, 3, 16, 13);
+          ctx.fillStyle = pal.waterWave || "#5cb0ff";
+          for (let x = 0; x < 16; x++) {
+            const wave =
+              Math.sin(((x + frame * 8) / 16) * Math.PI * 2) > 0 ? 1 : 3;
+            ctx.fillRect(x, wave, 1, 3);
+          }
+          ctx.fillStyle = pal.waterSparkle || "#e4f4ff";
+          ctx.fillRect(frame === 0 ? 2 : 9, 4, 4, 1);
+          ctx.fillRect(frame === 0 ? 10 : 3, 9, 3, 1);
+          return;
+        }
         ctx.fillStyle = "#c82000";
         ctx.fillRect(0, 3, 16, 13);
         ctx.fillStyle = "#f87810";

@@ -1850,7 +1850,21 @@ export class GameEngine {
   }
 
   _renderScenery(ctx, pal, camX) {
-    const isUnderground = this.level.theme === "underground";
+    const theme = this.level.theme;
+    if (theme === "oxford") {
+      this._renderOxfordScenery(ctx, pal, camX);
+      return;
+    }
+    if (theme === "london") {
+      this._renderLondonScenery(ctx, pal, camX);
+      return;
+    }
+    if (theme === "paris") {
+      this._renderParisScenery(ctx, pal, camX);
+      return;
+    }
+
+    const isUnderground = theme === "underground";
 
     // Distant hills (0.25x parallax)
     const hillSpan = 160;
@@ -1926,6 +1940,351 @@ export class GameEngine {
     ctx.fillRect(x + 2, y + 6, 34, 7);
     ctx.fillRect(x + 6, y + 2, 24, 5);
     ctx.fillRect(x + 12, y, 12, 3);
+  }
+
+  _renderCloudsParallax(ctx, pal, camX, speed = 0.3) {
+    const cloudSpan = 150;
+    const cloudOffset = Math.floor((camX * speed) % cloudSpan);
+    for (
+      let cx = -cloudOffset - cloudSpan;
+      cx < this.viewWidth + cloudSpan;
+      cx += cloudSpan
+    ) {
+      const cy =
+        34 +
+        ((Math.abs(Math.floor((cx + camX * speed) / cloudSpan)) * 17) % 3) * 14;
+      this._drawCloud(ctx, Math.round(cx), cy, pal);
+    }
+  }
+
+  _renderOxfordScenery(ctx, pal, camX) {
+    this._renderCloudsParallax(ctx, pal, camX, 0.28);
+
+    // Dreaming Spires skyline: Radcliffe Camera, Gothic Spire, College Quad (0.22x parallax)
+    const span = 240;
+    const offset = Math.floor((camX * 0.22) % span);
+    const groundY = 208;
+
+    for (let sx = -offset - span; sx < this.viewWidth + span; sx += span) {
+      const x = Math.round(sx);
+
+      // 1. College Quad building with honey Cotswold stone & crenellations
+      ctx.fillStyle = "#c8a96e";
+      ctx.fillRect(x + 6, groundY - 46, 56, 46);
+      ctx.fillStyle = "#ebd29a";
+      ctx.fillRect(x + 6, groundY - 46, 56, 3);
+      for (let m = 0; m < 7; m++) {
+        ctx.fillStyle = "#c8a96e";
+        ctx.fillRect(x + 7 + m * 8, groundY - 51, 5, 5);
+      }
+      ctx.fillStyle = "#5c4830";
+      for (let w = 0; w < 4; w++) {
+        ctx.fillRect(x + 12 + w * 12, groundY - 36, 6, 12);
+        ctx.fillRect(x + 12 + w * 12, groundY - 18, 6, 10);
+      }
+
+      // 2. Radcliffe Camera (circular drum + lead dome + lantern)
+      const rx = x + 80;
+      ctx.fillStyle = "#d4b578";
+      ctx.fillRect(rx, groundY - 48, 52, 48);
+      ctx.fillStyle = "#f2dca4";
+      ctx.fillRect(rx - 2, groundY - 50, 56, 4);
+      // Drum columns & arched windows
+      ctx.fillStyle = "#624b2c";
+      for (let w = 0; w < 5; w++) {
+        ctx.fillRect(rx + 5 + w * 9, groundY - 40, 5, 13);
+        ctx.fillRect(rx + 5 + w * 9, groundY - 20, 5, 11);
+      }
+      // Lead-blue dome
+      ctx.fillStyle = "#5f7a98";
+      ctx.fillRect(rx + 6, groundY - 62, 40, 12);
+      ctx.fillRect(rx + 10, groundY - 70, 32, 8);
+      ctx.fillRect(rx + 15, groundY - 76, 22, 6);
+      ctx.fillStyle = "#8aa6c4";
+      ctx.fillRect(rx + 12, groundY - 68, 8, 14);
+      // Cupola lantern & finial
+      ctx.fillStyle = "#ebd29a";
+      ctx.fillRect(rx + 22, groundY - 86, 8, 10);
+      ctx.fillStyle = "#5f7a98";
+      ctx.fillRect(rx + 23, groundY - 90, 6, 4);
+      ctx.fillRect(rx + 25, groundY - 96, 2, 6);
+
+      // 3. St Mary's / Magdalen Gothic Spire
+      const spx = x + 158;
+      ctx.fillStyle = "#c2a266";
+      ctx.fillRect(spx, groundY - 66, 28, 66);
+      ctx.fillStyle = "#ebd29a";
+      ctx.fillRect(spx, groundY - 66, 3, 66);
+      // Corner pinnacles
+      ctx.fillStyle = "#d8ba7e";
+      ctx.fillRect(spx - 1, groundY - 78, 4, 12);
+      ctx.fillRect(spx + 25, groundY - 78, 4, 12);
+      // Slender Gothic spire
+      ctx.fillStyle = "#d4b578";
+      ctx.beginPath();
+      ctx.moveTo(spx + 4, groundY - 66);
+      ctx.lineTo(spx + 14, groundY - 122);
+      ctx.lineTo(spx + 24, groundY - 66);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = "#f2dca4";
+      ctx.fillRect(spx + 13, groundY - 128, 2, 8);
+      // Tall Gothic lancet windows
+      ctx.fillStyle = "#564126";
+      ctx.fillRect(spx + 7, groundY - 56, 4, 18);
+      ctx.fillRect(spx + 17, groundY - 56, 4, 18);
+      ctx.fillRect(spx + 10, groundY - 26, 8, 16);
+
+      // 4. Smaller college hall & chimney
+      ctx.fillStyle = "#b89658";
+      ctx.fillRect(x + 194, groundY - 38, 38, 38);
+      ctx.fillStyle = "#6c5234";
+      ctx.fillRect(x + 202, groundY - 46, 5, 8);
+      ctx.fillStyle = "#564126";
+      ctx.fillRect(x + 200, groundY - 28, 6, 10);
+      ctx.fillRect(x + 214, groundY - 28, 6, 10);
+    }
+
+    // Lush riverbank greenery (0.55x parallax)
+    const bushSpan = 136;
+    const bushOffset = Math.floor((camX * 0.55) % bushSpan);
+    for (
+      let bx = -bushOffset - bushSpan;
+      bx < this.viewWidth + bushSpan;
+      bx += bushSpan
+    ) {
+      const x = Math.round(bx + 20);
+      ctx.fillStyle = pal.bushMain;
+      ctx.fillRect(x, 198, 38, 10);
+      ctx.fillRect(x + 5, 193, 28, 6);
+      ctx.fillRect(x + 11, 189, 16, 5);
+      ctx.fillStyle = pal.bushLight;
+      ctx.fillRect(x + 13, 191, 8, 3);
+    }
+  }
+
+  _renderLondonScenery(ctx, pal, camX) {
+    this._renderCloudsParallax(ctx, pal, camX, 0.28);
+
+    // Iconic London skyline: Big Ben, London Eye, Tower Bridge, The Shard (0.22x parallax)
+    const span = 280;
+    const offset = Math.floor((camX * 0.22) % span);
+    const groundY = 208;
+
+    for (let sx = -offset - span; sx < this.viewWidth + span; sx += span) {
+      const x = Math.round(sx);
+
+      // 1. Elizabeth Tower (Big Ben)
+      const bx = x + 16;
+      ctx.fillStyle = "#a8946c";
+      ctx.fillRect(bx, groundY - 94, 24, 94);
+      ctx.fillStyle = "#d4c094";
+      ctx.fillRect(bx, groundY - 94, 3, 94);
+      // Clock housing band
+      ctx.fillStyle = "#88744e";
+      ctx.fillRect(bx - 2, groundY - 106, 28, 22);
+      // Glowing pixel clock face
+      ctx.fillStyle = "#fff6cc";
+      ctx.fillRect(bx + 4, groundY - 102, 16, 14);
+      ctx.fillStyle = "#222018";
+      ctx.fillRect(bx + 11, groundY - 100, 2, 6);
+      ctx.fillRect(bx + 11, groundY - 95, 5, 2);
+      // Gothic spire roof
+      ctx.fillStyle = "#2e4852";
+      ctx.beginPath();
+      ctx.moveTo(bx - 2, groundY - 106);
+      ctx.lineTo(bx + 12, groundY - 134);
+      ctx.lineTo(bx + 26, groundY - 106);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = "#fbd000";
+      ctx.fillRect(bx + 11, groundY - 138, 2, 6);
+      // Tower vertical ribbing
+      ctx.fillStyle = "#7a6846";
+      ctx.fillRect(bx + 6, groundY - 82, 2, 78);
+      ctx.fillRect(bx + 16, groundY - 82, 2, 78);
+
+      // 2. London Eye ferris wheel
+      const ex = x + 84;
+      const ey = groundY - 52;
+      const er = 32;
+      ctx.strokeStyle = "#c8d8f0";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(ex, ey, er, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = "#8ca4c8";
+      for (let a = 0; a < 8; a++) {
+        const ang = (a * Math.PI) / 4 + this.globalTime * 0.12;
+        ctx.beginPath();
+        ctx.moveTo(ex, ey);
+        ctx.lineTo(ex + Math.cos(ang) * er, ey + Math.sin(ang) * er);
+        ctx.stroke();
+      }
+      // A-frame support legs
+      ctx.strokeStyle = "#98a8c0";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(ex - 16, groundY);
+      ctx.lineTo(ex, ey);
+      ctx.lineTo(ex + 12, groundY);
+      ctx.stroke();
+
+      // 3. Tower Bridge (twin Gothic towers + upper walkway + cables)
+      const tx = x + 136;
+      const drawBridgeTower = (txPos) => {
+        ctx.fillStyle = "#9aa4b2";
+        ctx.fillRect(txPos, groundY - 68, 18, 68);
+        ctx.fillStyle = "#c6d0de";
+        ctx.fillRect(txPos, groundY - 68, 2, 68);
+        // Pointed blue-slate turret roof
+        ctx.fillStyle = "#324c6c";
+        ctx.beginPath();
+        ctx.moveTo(txPos - 1, groundY - 68);
+        ctx.lineTo(txPos + 9, groundY - 84);
+        ctx.lineTo(txPos + 19, groundY - 68);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = "#3c4654";
+        ctx.fillRect(txPos + 5, groundY - 54, 8, 10);
+        ctx.fillRect(txPos + 5, groundY - 34, 8, 12);
+      };
+      drawBridgeTower(tx);
+      drawBridgeTower(tx + 54);
+      // High horizontal walkways
+      ctx.fillStyle = "#6890c4";
+      ctx.fillRect(tx + 18, groundY - 60, 36, 4);
+      ctx.fillRect(tx + 18, groundY - 52, 36, 3);
+      // Roadway deck
+      ctx.fillStyle = "#4c5c70";
+      ctx.fillRect(tx - 12, groundY - 22, 96, 5);
+
+      // 4. The Shard glass spire
+      const shx = x + 236;
+      ctx.fillStyle = "#5678a8";
+      ctx.beginPath();
+      ctx.moveTo(shx, groundY);
+      ctx.lineTo(shx + 12, groundY - 126);
+      ctx.lineTo(shx + 26, groundY);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = "#8cb4e4";
+      ctx.beginPath();
+      ctx.moveTo(shx + 12, groundY - 126);
+      ctx.lineTo(shx + 18, groundY);
+      ctx.lineTo(shx + 11, groundY);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+
+  _renderParisScenery(ctx, pal, camX) {
+    // Subtle twinkling twilight stars in upper sky
+    ctx.fillStyle = "#fff6cc";
+    for (let i = 0; i < 18; i++) {
+      const sx = (i * 53 + 17) % Math.max(240, Math.ceil(this.viewWidth));
+      const sy = 26 + ((i * 29) % 44);
+      if (Math.floor(this.globalTime * 2 + i) % 3 !== 0) {
+        ctx.fillRect(sx, sy, 1, 1);
+      }
+    }
+
+    this._renderCloudsParallax(ctx, pal, camX, 0.26);
+
+    // Parisian skyline: Eiffel Tower, Haussmann roofs, Arc de Triomphe, Sacré-Cœur (0.22x parallax)
+    const span = 280;
+    const offset = Math.floor((camX * 0.22) % span);
+    const groundY = 208;
+
+    for (let sx = -offset - span; sx < this.viewWidth + span; sx += span) {
+      const x = Math.round(sx);
+
+      // 1. Haussmann apartment block with slate mansard roof & warm lit windows
+      ctx.fillStyle = "#c8b498";
+      ctx.fillRect(x + 8, groundY - 46, 52, 46);
+      ctx.fillStyle = "#3e4c6c";
+      ctx.fillRect(x + 10, groundY - 56, 48, 10);
+      ctx.fillStyle = "#ffe888";
+      for (let row = 0; row < 2; row++) {
+        for (let col = 0; col < 4; col++) {
+          ctx.fillRect(x + 14 + col * 11, groundY - 40 + row * 16, 5, 8);
+        }
+      }
+
+      // 2. Eiffel Tower lattice silhouette with golden beacon
+      const ex = x + 98;
+      ctx.fillStyle = "#4c384e";
+      // Upper spire
+      ctx.beginPath();
+      ctx.moveTo(ex - 4, groundY - 76);
+      ctx.lineTo(ex, groundY - 134);
+      ctx.lineTo(ex + 4, groundY - 76);
+      ctx.closePath();
+      ctx.fill();
+      // Mid section
+      ctx.beginPath();
+      ctx.moveTo(ex - 13, groundY - 38);
+      ctx.lineTo(ex - 4, groundY - 76);
+      ctx.lineTo(ex + 4, groundY - 76);
+      ctx.lineTo(ex + 13, groundY - 38);
+      ctx.closePath();
+      ctx.fill();
+      // Base legs
+      ctx.beginPath();
+      ctx.moveTo(ex - 26, groundY);
+      ctx.lineTo(ex - 13, groundY - 38);
+      ctx.lineTo(ex + 13, groundY - 38);
+      ctx.lineTo(ex + 26, groundY);
+      ctx.closePath();
+      ctx.fill();
+      // Cutout arch under base legs
+      ctx.fillStyle = pal.skyBottom;
+      ctx.beginPath();
+      ctx.arc(ex, groundY + 2, 13, Math.PI, 0);
+      ctx.fill();
+      // Observation decks & twinkling iron lights
+      ctx.fillStyle = "#7a586c";
+      ctx.fillRect(ex - 16, groundY - 40, 32, 4);
+      ctx.fillRect(ex - 8, groundY - 78, 16, 3);
+      ctx.fillStyle =
+        Math.floor(this.globalTime * 4) % 2 === 0 ? "#fff490" : "#f8b848";
+      ctx.fillRect(ex - 1, groundY - 138, 2, 5);
+      ctx.fillRect(ex - 5, groundY - 56, 2, 2);
+      ctx.fillRect(ex + 3, groundY - 64, 2, 2);
+      ctx.fillRect(ex - 10, groundY - 26, 2, 2);
+      ctx.fillRect(ex + 8, groundY - 22, 2, 2);
+
+      // 3. Arc de Triomphe
+      const ax = x + 152;
+      ctx.fillStyle = "#d8c4a4";
+      ctx.fillRect(ax, groundY - 48, 44, 48);
+      ctx.fillStyle = "#f4e6cc";
+      ctx.fillRect(ax - 2, groundY - 52, 48, 5);
+      ctx.fillRect(ax, groundY - 38, 44, 2);
+      // Central vault opening
+      ctx.fillStyle = "#483658";
+      ctx.fillRect(ax + 14, groundY - 28, 16, 28);
+      ctx.beginPath();
+      ctx.arc(ax + 22, groundY - 28, 8, Math.PI, 0);
+      ctx.fill();
+
+      // 4. Sacré-Cœur Basilica domes
+      const scx = x + 218;
+      ctx.fillStyle = "#e6dcc8";
+      ctx.fillRect(scx, groundY - 36, 44, 36);
+      ctx.fillStyle = "#f6efe0";
+      ctx.beginPath();
+      ctx.arc(scx + 22, groundY - 36, 12, Math.PI, 0);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(scx + 8, groundY - 34, 7, Math.PI, 0);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(scx + 36, groundY - 34, 7, Math.PI, 0);
+      ctx.fill();
+      ctx.fillRect(scx + 21, groundY - 54, 2, 8);
+    }
   }
 
   _renderCastle(ctx, pal, camX) {
