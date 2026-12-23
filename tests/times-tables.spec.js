@@ -15,7 +15,7 @@ test.describe("Times Tables Challenge & Shared Platformer Integration", () => {
     await page.evaluate(() => window.localStorage.clear());
     await page.reload();
 
-    // Default 16-question set for Joseph (2..12 x 2..12)
+    // Default 16-question set for Joseph (3..12 excluding 2x and 10x)
     await expect(page.locator("#mysterycountdown")).toHaveText("16");
     await expect(page.locator("#rewardbutton")).toBeHidden();
     const cardText = (await page.locator("#card").innerText()).toLowerCase();
@@ -25,10 +25,12 @@ test.describe("Times Tables Challenge & Shared Platformer Integration", () => {
     const josephQueue = await page.evaluate(() => window.__TABLES__.getQueue());
     expect(josephQueue).toHaveLength(16);
     for (const q of josephQueue) {
-      expect(q.a).toBeGreaterThanOrEqual(2);
+      expect(q.a).toBeGreaterThanOrEqual(3);
       expect(q.a).toBeLessThanOrEqual(12);
-      expect(q.b).toBeGreaterThanOrEqual(2);
+      expect(q.b).toBeGreaterThanOrEqual(3);
       expect(q.b).toBeLessThanOrEqual(12);
+      expect(q.a).not.toBe(10);
+      expect(q.b).not.toBe(10);
     }
 
     // Switch to Harriet -> 10 questions using 2, 3, 4, 5, 10 tables up to x12

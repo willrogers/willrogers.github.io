@@ -133,7 +133,7 @@ test.describe("2D Platformer", () => {
     expect(walkState.player.x).toBeGreaterThan(beforeMove.player.x + 15);
     expect(walkState.player.vx).toBeGreaterThan(50);
 
-    // Run right holding Z (Button B) + ArrowRight -> faster than max walk speed (114)
+    // Run right holding Z (Button B) + ArrowRight -> faster than max walk speed (92)
     await page.keyboard.down("KeyZ");
     await page.keyboard.down("ArrowRight");
     await page.waitForFunction(

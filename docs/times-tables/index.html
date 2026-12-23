@@ -125,6 +125,26 @@
 
   const QUEUE_STORAGE_PREFIX = "wllrg_tables_queue_v1:";
   const HARRIET_TABLES = [2, 3, 4, 5, 10];
+  const JOSEPH_FACTORS = [3, 4, 5, 6, 7, 8, 9, 11, 12];
+  const JOSEPH_FACTOR_SET = new Set(JOSEPH_FACTORS);
+
+  function isValidQuestionForChild(child, q) {
+    if (
+      !q ||
+      typeof q.a !== "number" ||
+      typeof q.b !== "number" ||
+      q.a < 2 ||
+      q.b < 2 ||
+      q.a > 12 ||
+      q.b > 12
+    ) {
+      return false;
+    }
+    if (child === "harriet") {
+      return HARRIET_TABLES.includes(q.a) || HARRIET_TABLES.includes(q.b);
+    }
+    return JOSEPH_FACTOR_SET.has(q.a) && JOSEPH_FACTOR_SET.has(q.b);
+  }
 
   function shuffle(array) {
     const copy = [...array];
@@ -151,8 +171,10 @@
         }
       }
     } else {
-      for (let a = 2; a <= 12; a++) {
-        for (let b = a; b <= 12; b++) {
+      for (let i = 0; i < JOSEPH_FACTORS.length; i++) {
+        for (let j = i; j < JOSEPH_FACTORS.length; j++) {
+          const a = JOSEPH_FACTORS[i];
+          const b = JOSEPH_FACTORS[j];
           const flip = Math.random() > 0.5;
           pairs.push({ a: flip ? b : a, b: flip ? a : b });
         }
@@ -179,14 +201,7 @@
         if (
           Array.isArray(parsed) &&
           parsed.length === expectedLen &&
-          parsed.every(
-            (q) =>
-              q &&
-              typeof q.a === "number" &&
-              typeof q.b === "number" &&
-              q.a > 0 &&
-              q.b > 0,
-          )
+          parsed.every((q) => isValidQuestionForChild(child, q))
         ) {
           return parsed;
         }

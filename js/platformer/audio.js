@@ -52,7 +52,61 @@ const NOTE_FREQ = {
   E6: 1318.51,
 };
 
-// Original NES-inspired melodies (each step = 1/8th note)
+// Helper: expands [[noteOrNull, stepCount], ...] into step array using "-" sustain markers
+function expandNotes(entries) {
+  const out = [];
+  for (const [note, steps] of entries) {
+    if (!note) {
+      for (let i = 0; i < steps; i++) out.push(null);
+    } else {
+      out.push(note);
+      for (let i = 1; i < steps; i++) out.push("-");
+    }
+  }
+  return out;
+}
+
+// Helper: encodes text (e.g. "MORSE") into authentic 3:1 dash-to-dot step pattern
+const MORSE_CODE = {
+  M: "--",
+  O: "---",
+  R: ".-.",
+  S: "...",
+  E: ".",
+};
+
+function buildMorseSteps(word, note, padToSteps = 48) {
+  const out = [];
+  for (const ch of word.toUpperCase()) {
+    const code = MORSE_CODE[ch];
+    if (!code) continue;
+    for (const sym of code) {
+      if (sym === "-") {
+        out.push(note, "-", "-", null);
+      } else {
+        out.push(note, null);
+      }
+    }
+    // Inter-letter gap (1 + 2 = 3 dot units)
+    out.push(null, null);
+  }
+  while (out.length < padToSteps) out.push(null);
+  return out;
+}
+
+// Helper: expands plucked arpeggio notes with a fixed step spacing (e.g. 4 steps per 6/8 eighth note)
+function buildArpSteps(bars, stepSpacing = 4) {
+  const out = [];
+  for (const notes of bars) {
+    for (const note of notes) {
+      out.push(note);
+      for (let i = 1; i < stepSpacing; i++) out.push(null);
+    }
+  }
+  return out;
+}
+
+// Original & traditional 8-bit chiptune tracks
 const TRACKS = {
   overworld: {
     tempo: 168,
@@ -459,140 +513,325 @@ const TRACKS = {
       null,
     ],
   },
-  city: {
-    tempo: 164,
-    lead: [
-      "G4",
-      "C5",
-      "E5",
-      null,
-      "G5",
-      "E5",
-      "D5",
-      "C5",
-      "A4",
-      "C5",
-      "F5",
-      null,
-      "E5",
-      "D5",
-      "C5",
-      null,
-      "D5",
-      "F5",
-      "A5",
-      null,
-      "G5",
-      "F5",
-      "E5",
-      "D5",
-      "E5",
-      "G5",
-      "C6",
-      null,
-      "G5",
-      null,
-      null,
-      null,
-      "E5",
-      "G5",
-      "A5",
-      "G5",
-      "F5",
-      "E5",
-      "D5",
-      "C5",
-      "D5",
-      "F5",
-      "G5",
-      "F5",
-      "E5",
-      "D5",
-      "C5",
-      "B4",
-      "C5",
-      "E5",
-      "G5",
-      null,
-      "A5",
-      "G5",
-      "E5",
-      "D5",
-      "C5",
-      null,
-      "G4",
-      null,
-      "C5",
-      null,
-      null,
-      null,
+  // Oxford (2-1): Inspector Morse — 6/8 with eighth-note pulse at 132 BPM (dotted-quarter half-time feel), brisk M-O-R-S-E telegraph + guitar arpeggio + oboe/violin melody
+  oxford: {
+    tempo: 132, // 132 BPM eighth-note pulse (8 steps/eighth => 48 steps per 6/8 bar = 2.73s; Morse dot = 56.8ms, dash = 170.5ms)
+    stepsPerBeat: 8,
+    leadType: "sawtooth",
+    leadFilter: 1100,
+    leadVibrato: 4.5,
+    leadVolume: 0.14,
+    leadAttack: 0.04,
+    bassAttack: 0.04,
+    arpFilter: 1350,
+    arpDurSteps: 9.5,
+    morse: [
+      ...buildMorseSteps("MORSE", "E5", 48), // Bar 1: exposed brisk M-O-R-S-E (~2.6s)
+      ...new Array(96).fill(null), // Bars 2-3: opening melody breathes
+      ...buildMorseSteps("MORSE", "E5", 48), // Bar 4: M-O-R-S-E under Fmaj7
+      ...new Array(144).fill(null), // Bars 5-7: cadence & soaring climb
+      ...buildMorseSteps("MORSE", "E5", 48), // Bar 8: M-O-R-S-E returns
+      ...new Array(144).fill(null), // Bars 9-11: lament & resolution
+      ...buildMorseSteps("MORSE", "E5", 48), // Bar 12: echoing M-O-R-S-E coda
     ],
-    bass: [
-      "C3",
-      null,
-      "G3",
-      null,
-      "C3",
-      null,
-      "G3",
-      null,
-      "F3",
-      null,
-      "C3",
-      null,
-      "F3",
-      null,
-      "C3",
-      null,
-      "D3",
-      null,
-      "A3",
-      null,
-      "G3",
-      null,
-      "B2",
-      null,
-      "C3",
-      null,
-      "E3",
-      null,
-      "G3",
-      null,
-      "G2",
-      null,
-      "C3",
-      null,
-      "E3",
-      null,
-      "A2",
-      null,
-      "C3",
-      null,
-      "D3",
-      null,
-      "F3",
-      null,
-      "G2",
-      null,
-      "B2",
-      null,
-      "C3",
-      null,
-      "E3",
-      null,
-      "F3",
-      null,
-      "G3",
-      null,
-      "C3",
-      null,
-      "G2",
-      null,
-      "C3",
-      null,
-      null,
-      null,
-    ],
+    arp: buildArpSteps(
+      [
+        ["A3", "E4", "B3", "C4", "E4", "B3"], // Bar 1: Am(add9)
+        ["A3", "E4", "B3", "C4", "E4", "B3"], // Bar 2: Am(add9)
+        ["G3", "D4", "B3", "E4", "D4", "B3"], // Bar 3: G6
+        ["F3", "C4", "A3", "E4", "C4", "A3"], // Bar 4: Fmaj7
+        ["E3", "B3", "A3", "Ab3", "B3", "E4"], // Bar 5: Esus4 -> E
+        ["A3", "E4", "B3", "C4", "E4", "B3"], // Bar 6: Am(add9)
+        ["D3", "A3", "E4", "F4", "A3", "E4"], // Bar 7: Dm9
+        ["F3", "C4", "A3", "D3", "A3", "F3"], // Bar 8: Fmaj7 -> Dm
+        ["E3", "B3", "D4", "Ab3", "B3", "D4"], // Bar 9: E7
+        ["A3", "E4", "C4", "F3", "C4", "A3"], // Bar 10: Am -> F
+        ["D3", "A3", "F3", "E3", "B3", "Ab3"], // Bar 11: Dm -> E7
+        ["A3", "E4", "B3", "C4", "E4", "B3"], // Bar 12: Am(add9)
+      ],
+      8,
+    ),
+    lead: expandNotes([
+      // Bar 1: exposed M-O-R-S-E telegraph + 132-BPM eighth-note guitar arpeggio, pickup on beat 6
+      [null, 40],
+      ["E4", 8],
+      // Bars 2-5: haunting lyrical 6/8 solo oboe/violin theme
+      ["A4", 24],
+      ["B4", 8],
+      ["C5", 8],
+      ["B4", 8],
+      ["A4", 24],
+      ["G4", 16],
+      ["E4", 8],
+      ["F4", 24],
+      ["A4", 8],
+      ["G4", 8],
+      ["F4", 8],
+      ["E4", 40],
+      [null, 8],
+      // Bars 6-9: soaring dramatic answer
+      ["A4", 16],
+      ["B4", 8],
+      ["C5", 16],
+      ["D5", 8],
+      ["E5", 24],
+      ["F5", 8],
+      ["E5", 8],
+      ["D5", 8],
+      ["C5", 24],
+      ["B4", 8],
+      ["A4", 8],
+      ["C5", 8],
+      ["B4", 32],
+      ["Ab4", 8],
+      ["B4", 8],
+      // Bars 10-12: poignant descending lament & A-minor resolution over Morse coda
+      ["E5", 24],
+      ["D5", 8],
+      ["C5", 8],
+      ["B4", 8],
+      ["A4", 16],
+      ["B4", 8],
+      ["Ab4", 16],
+      ["B4", 8],
+      ["A4", 32],
+      [null, 16],
+    ]),
+    bass: expandNotes([
+      ["A2", 48],
+      ["A2", 48],
+      ["G2", 48],
+      ["F2", 48],
+      ["E2", 48],
+      ["A2", 48],
+      ["D2", 48],
+      ["F2", 24],
+      ["D2", 24],
+      ["E2", 48],
+      ["A2", 24],
+      ["F2", 24],
+      ["D2", 24],
+      ["E2", 24],
+      ["A2", 48],
+    ]),
+  },
+  // London (2-2): God Save the King (stately 3/4, 6 eighth-note steps per bar with smooth sustains)
+  london: {
+    tempo: 108,
+    lead: expandNotes([
+      ["G4", 2],
+      ["G4", 2],
+      ["A4", 2],
+      ["Fs4", 3],
+      ["G4", 1],
+      ["A4", 2],
+      ["B4", 2],
+      ["B4", 2],
+      ["C5", 2],
+      ["B4", 3],
+      ["A4", 1],
+      ["G4", 2],
+      ["A4", 2],
+      ["G4", 2],
+      ["Fs4", 2],
+      ["G4", 5],
+      [null, 1],
+      ["D5", 2],
+      ["D5", 2],
+      ["D5", 2],
+      ["D5", 3],
+      ["C5", 1],
+      ["B4", 2],
+      ["C5", 2],
+      ["C5", 2],
+      ["C5", 2],
+      ["C5", 3],
+      ["B4", 1],
+      ["A4", 2],
+      ["B4", 2],
+      ["C5", 1],
+      ["B4", 1],
+      ["A4", 1],
+      ["G4", 1],
+      ["B4", 3],
+      ["C5", 1],
+      ["D5", 2],
+      ["E5", 1],
+      ["C5", 1],
+      ["B4", 2],
+      ["A4", 2],
+      ["G4", 5],
+      [null, 1],
+    ]),
+    bass: expandNotes([
+      ["G2", 2],
+      ["D3", 2],
+      ["C3", 2],
+      ["D2", 2],
+      ["A2", 2],
+      ["D3", 2],
+      ["G2", 2],
+      ["D3", 2],
+      ["C3", 2],
+      ["G2", 2],
+      ["D3", 2],
+      ["E3", 2],
+      ["C3", 2],
+      ["D3", 2],
+      ["D2", 2],
+      ["G2", 4],
+      ["D3", 2],
+      ["G2", 2],
+      ["B2", 2],
+      ["D3", 2],
+      ["G2", 2],
+      ["D3", 2],
+      ["G2", 2],
+      ["C3", 2],
+      ["G2", 2],
+      ["C3", 2],
+      ["D3", 2],
+      ["A2", 2],
+      ["D2", 2],
+      ["G2", 2],
+      ["A2", 2],
+      ["B2", 2],
+      ["G2", 2],
+      ["A2", 2],
+      ["B2", 2],
+      ["C3", 2],
+      ["D3", 2],
+      ["D2", 2],
+      ["G2", 4],
+      [null, 2],
+    ]),
+  },
+  // Paris (2-3): La Marseillaise (rousing 4/4 march with sustained phrasing)
+  paris: {
+    tempo: 132,
+    lead: expandNotes([
+      [null, 6],
+      ["D4", 1],
+      ["D4", 1],
+      ["G4", 2],
+      ["G4", 2],
+      ["A4", 2],
+      ["A4", 2],
+      ["D5", 3],
+      ["B4", 1],
+      ["G4", 1],
+      ["G4", 1],
+      ["B4", 1],
+      ["G4", 1],
+      ["E4", 2],
+      ["C5", 3],
+      ["A4", 1],
+      ["Fs4", 2],
+      ["G4", 5],
+      [null, 1],
+      ["G4", 1],
+      ["A4", 1],
+      ["B4", 2],
+      ["B4", 2],
+      ["B4", 2],
+      ["C5", 1],
+      ["B4", 1],
+      ["B4", 2],
+      ["A4", 3],
+      [null, 1],
+      ["A4", 1],
+      ["B4", 1],
+      ["C5", 2],
+      ["C5", 2],
+      ["C5", 2],
+      ["D5", 1],
+      ["C5", 1],
+      ["B4", 5],
+      [null, 1],
+      ["D5", 1],
+      ["D5", 1],
+      ["D5", 2],
+      ["B4", 1],
+      ["G4", 1],
+      ["D5", 2],
+      ["B4", 1],
+      ["G4", 1],
+      ["D4", 5],
+      [null, 1],
+      ["D4", 1],
+      ["G4", 1],
+      ["G4", 4],
+      ["A4", 4],
+      ["B4", 2],
+      ["C5", 2],
+      ["D5", 2],
+      ["C5", 1],
+      ["B4", 1],
+      ["A4", 2],
+      ["B4", 2],
+      ["C5", 2],
+      ["A4", 1],
+      ["Fs4", 1],
+      ["G4", 6],
+      [null, 2],
+    ]),
+    bass: expandNotes([
+      [null, 6],
+      ["D2", 1],
+      ["D2", 1],
+      ["G2", 2],
+      ["D3", 2],
+      ["D2", 2],
+      ["A2", 2],
+      ["G2", 2],
+      ["B2", 2],
+      ["D3", 2],
+      ["B2", 2],
+      ["C3", 2],
+      ["E3", 2],
+      ["D3", 2],
+      ["D2", 2],
+      ["G2", 2],
+      ["D3", 2],
+      ["G2", 4],
+      ["G2", 2],
+      ["D3", 2],
+      ["G2", 2],
+      ["B2", 2],
+      ["D2", 2],
+      ["A2", 2],
+      ["D3", 2],
+      ["A2", 2],
+      ["D2", 2],
+      ["A2", 2],
+      ["D3", 2],
+      ["Fs2", 2],
+      ["G2", 2],
+      ["D3", 2],
+      ["G2", 2],
+      ["D3", 2],
+      ["G2", 2],
+      ["B2", 2],
+      ["G2", 2],
+      ["B2", 2],
+      ["D2", 2],
+      ["A2", 2],
+      ["D2", 4],
+      ["G2", 2],
+      ["D3", 2],
+      ["D2", 2],
+      ["A2", 2],
+      ["G2", 2],
+      ["A2", 2],
+      ["B2", 2],
+      ["G2", 2],
+      ["C3", 2],
+      ["G2", 2],
+      ["D3", 2],
+      ["D2", 2],
+      ["G2", 6],
+      [null, 2],
+    ]),
   },
   star: {
     tempo: 210,
@@ -735,6 +974,9 @@ export class RetroAudio {
       startTime = null,
       endFreq = null,
       attack = 0.004,
+      sustain = false,
+      filterFreq = null,
+      vibrato = 0,
     } = {},
   ) {
     if (!this.ctx || !this.masterGain || this.muted) return;
@@ -751,11 +993,38 @@ export class RetroAudio {
       );
     }
 
+    let lfo = null;
+    if (vibrato > 0 && duration > 0.22) {
+      lfo = this.ctx.createOscillator();
+      const lfoGain = this.ctx.createGain();
+      lfo.frequency.setValueAtTime(5.2, now);
+      lfoGain.gain.setValueAtTime(vibrato, now);
+      lfo.connect(lfoGain);
+      lfoGain.connect(osc.frequency);
+      lfo.start(now + 0.08);
+      lfo.stop(now + duration + 0.02);
+    }
+
     gain.gain.setValueAtTime(0.0001, now);
     gain.gain.linearRampToValueAtTime(volume, now + attack);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    if (sustain) {
+      const release = Math.min(0.035, duration * 0.25);
+      const holdUntil = Math.max(now + attack, now + duration - release);
+      gain.gain.setValueAtTime(volume, holdUntil);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    } else {
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    }
 
-    osc.connect(gain);
+    if (filterFreq) {
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(filterFreq, now);
+      osc.connect(filter);
+      filter.connect(gain);
+    } else {
+      osc.connect(gain);
+    }
     gain.connect(this.masterGain);
 
     osc.start(now);
@@ -981,13 +1250,26 @@ export class RetroAudio {
     this._currentTrack = null;
   }
 
+  _countHoldSteps(arr, startIdx) {
+    let steps = 1;
+    for (let i = 1; i < arr.length; i++) {
+      if (arr[(startIdx + i) % arr.length] === "-") {
+        steps += 1;
+      } else {
+        break;
+      }
+    }
+    return steps;
+  }
+
   _scheduleMusic() {
     if (!this.ctx || this.ctx.state !== "running" || !this._currentTrack) {
       return;
     }
     const track = TRACKS[this._currentTrack];
     const tempo = this._hurry ? track.tempo * 1.25 : track.tempo;
-    const stepDuration = 60 / tempo / 2; // eighth note
+    const stepsPerBeat = track.stepsPerBeat || 2;
+    const stepDuration = 60 / tempo / stepsPerBeat;
 
     if (this._nextNoteTime < this.ctx.currentTime) {
       this._nextNoteTime = this.ctx.currentTime + 0.02;
@@ -996,22 +1278,69 @@ export class RetroAudio {
     while (this._nextNoteTime < this.ctx.currentTime + 0.14) {
       const idx = this._stepIndex % track.lead.length;
       const leadNote = track.lead[idx];
-      const bassNote = track.bass[idx % track.bass.length];
+      const bassIdx = this._stepIndex % track.bass.length;
+      const bassNote = track.bass[bassIdx];
 
       if (!this.muted) {
-        if (leadNote && NOTE_FREQ[leadNote]) {
-          this._tone(NOTE_FREQ[leadNote], stepDuration * 0.78, {
-            type: "square",
-            volume: 0.12,
+        if (leadNote && leadNote !== "-" && NOTE_FREQ[leadNote]) {
+          const hold = this._countHoldSteps(track.lead, idx);
+          const dur =
+            hold > 1 ? stepDuration * (hold - 0.1) : stepDuration * 0.78;
+          this._tone(NOTE_FREQ[leadNote], dur, {
+            type: track.leadType || "square",
+            volume:
+              track.leadVolume ?? (track.leadType === "triangle" ? 0.22 : 0.12),
             startTime: this._nextNoteTime,
+            attack: track.leadAttack ?? 0.004,
+            sustain: hold > 1,
+            filterFreq: track.leadFilter ?? null,
+            vibrato: track.leadVibrato ?? 0,
           });
         }
-        if (bassNote && NOTE_FREQ[bassNote]) {
-          this._tone(NOTE_FREQ[bassNote], stepDuration * 0.85, {
+        if (bassNote && bassNote !== "-" && NOTE_FREQ[bassNote]) {
+          const hold = this._countHoldSteps(track.bass, bassIdx);
+          const dur =
+            hold > 1 ? stepDuration * (hold - 0.08) : stepDuration * 0.85;
+          this._tone(NOTE_FREQ[bassNote], dur, {
             type: "triangle",
-            volume: 0.18,
+            volume: 0.16,
             startTime: this._nextNoteTime,
+            attack: track.bassAttack ?? 0.004,
+            sustain: hold > 1,
           });
+        }
+        if (track.arp) {
+          const aIdx = this._stepIndex % track.arp.length;
+          const aNote = track.arp[aIdx];
+          if (aNote && aNote !== "-" && NOTE_FREQ[aNote]) {
+            this._tone(
+              NOTE_FREQ[aNote],
+              stepDuration * (track.arpDurSteps ?? 5.2),
+              {
+                type: "triangle",
+                volume: 0.13,
+                startTime: this._nextNoteTime,
+                attack: 0.008,
+                filterFreq: track.arpFilter ?? null,
+              },
+            );
+          }
+        }
+        if (track.morse) {
+          const mIdx = this._stepIndex % track.morse.length;
+          const mNote = track.morse[mIdx];
+          if (mNote && mNote !== "-" && NOTE_FREQ[mNote]) {
+            const hold = this._countHoldSteps(track.morse, mIdx);
+            const dur =
+              hold > 1 ? stepDuration * (hold - 0.1) : stepDuration * 0.85;
+            this._tone(NOTE_FREQ[mNote], dur, {
+              type: "sine",
+              volume: 0.18,
+              startTime: this._nextNoteTime,
+              attack: 0.005,
+              sustain: true,
+            });
+          }
         }
       }
 
